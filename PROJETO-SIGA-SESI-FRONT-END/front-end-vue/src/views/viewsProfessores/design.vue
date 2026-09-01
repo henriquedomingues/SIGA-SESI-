@@ -17,11 +17,17 @@ type ProfileMenuItem = {
   action: () => void
 }
 
+type RoomContext = {
+  title: string
+  to: string
+}
+
 const props = withDefaults(defineProps<{
   title?: string
   eyebrow?: string
   description?: string
   active?: 'notifications' | 'central'
+  roomContext?: RoomContext
 }>(), {
   title: 'Portal do Professor',
   eyebrow: 'AREA DO PROFESSOR',
@@ -87,6 +93,16 @@ onMounted(fetchUser)
           rounded="lg"
           class="mb-1"
           @click="navigate(item)"
+        />
+        <v-list-item
+          v-if="props.roomContext"
+          :title="props.roomContext.title"
+          prepend-icon="mdi-corner-right-down"
+          active
+          active-color="error"
+          rounded="lg"
+          class="room-context-item mb-1"
+          @click="router.push(props.roomContext.to)"
         />
       </v-list>
 
@@ -171,6 +187,16 @@ onMounted(fetchUser)
           rounded="lg"
           class="mb-1"
           @click="navigate(item)"
+        />
+        <v-list-item
+          v-if="props.roomContext"
+          :title="props.roomContext.title"
+          prepend-icon="mdi-corner-right-down"
+          active
+          active-color="error"
+          rounded="lg"
+          class="room-context-item mb-1"
+          @click="navigate({ title: props.roomContext.title, value: 'central', icon: '', to: props.roomContext.to })"
         />
       </v-list>
       <template #append>
@@ -258,6 +284,11 @@ onMounted(fetchUser)
 
 .profile-menu-header {
   pointer-events: none;
+}
+
+.room-context-item {
+  margin-left: 20px;
+  font-size: 12px;
 }
 
 .professor-page {

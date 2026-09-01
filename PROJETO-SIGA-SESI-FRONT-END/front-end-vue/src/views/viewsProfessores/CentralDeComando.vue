@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import ProfessorDesign from './design.vue'
 import api from '@/services/api'
 
@@ -15,7 +16,7 @@ const salas = ref<Sala[]>([])
 const busca = ref('')
 const loading = ref(true)
 const errorMessage = ref('')
-const showComingSoon = ref(false)
+const router = useRouter()
 
 const normalizar = (valor: string) => valor
   .normalize('NFD')
@@ -45,8 +46,8 @@ async function carregarSalas() {
   }
 }
 
-function visualizarSala() {
-  showComingSoon.value = true
+function visualizarSala(salaId: number) {
+  router.push({ name: 'sala-de-aula', params: { idSala: salaId } })
 }
 
 onMounted(carregarSalas)
@@ -73,10 +74,6 @@ onMounted(carregarSalas)
         <v-btn variant="text" color="error" @click="carregarSalas">Tentar novamente</v-btn>
       </template>
     </v-alert>
-
-    <v-snackbar v-model="showComingSoon" color="#222222" timeout="3000">
-      A visualização detalhada da sala será disponibilizada em breve.
-    </v-snackbar>
 
     <section class="rooms-panel">
       <div class="rooms-toolbar">
@@ -132,7 +129,7 @@ onMounted(carregarSalas)
               <v-icon icon="mdi-account-multiple-outline" size="18" />
               {{ sala.totalAlunos }} aluno{{ sala.totalAlunos === 1 ? '' : 's' }}
             </span>
-            <v-btn color="#c7192d" variant="flat" size="small" @click="visualizarSala">
+            <v-btn color="#c7192d" variant="flat" size="small" @click="visualizarSala(sala.id)">
               Visualizar
             </v-btn>
           </div>
