@@ -69,6 +69,7 @@ const createInitialForm = () => ({
   dataAgendamento: '',
   dataLimite: '',
   permitirAtraso: false,
+  arquivoObrigatorio: false,
   ativa: true,
 })
 
@@ -201,6 +202,7 @@ async function submitNotification() {
   body.append('publicada', String(form.value.modoPublicacao === 'AGORA'))
   body.append('ativa', String(form.value.ativa))
   body.append('permitir_atraso', String(isActivity.value && form.value.permitirAtraso))
+  body.append('arquivo_obrigatorio', String(isActivity.value && form.value.arquivoObrigatorio))
 
   if (form.value.idMateria !== null) body.append('id_materia', String(form.value.idMateria))
   if (form.value.idProfessor !== null) body.append('id_professor', String(form.value.idProfessor))
@@ -454,6 +456,14 @@ onMounted(loadPageData)
                   v-if="isActivity"
                   v-model="form.permitirAtraso"
                   label="Permitir entrega após o prazo"
+                  color="#c7192d"
+                  inset
+                  hide-details
+                />
+                <v-switch
+                  v-if="isActivity"
+                  v-model="form.arquivoObrigatorio"
+                  label="Exigir arquivo na entrega"
                   color="#c7192d"
                   inset
                   hide-details

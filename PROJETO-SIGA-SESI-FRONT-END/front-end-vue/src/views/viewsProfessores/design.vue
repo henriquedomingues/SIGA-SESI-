@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppTheme } from '@/composables/useAppTheme'
 import { useAuthenticatedUser } from '@/composables/useAuthenticatedUser'
@@ -17,9 +17,10 @@ type ProfileMenuItem = {
   action: () => void
 }
 
-type RoomContext = {
+type NavigationTrailItem = {
   title: string
   to: string
+  current?: boolean
 }
 
 const props = withDefaults(defineProps<{
@@ -27,7 +28,7 @@ const props = withDefaults(defineProps<{
   eyebrow?: string
   description?: string
   active?: 'notifications' | 'central'
-  roomContext?: RoomContext
+  navigationTrail?: NavigationTrailItem[]
 }>(), {
   title: 'Portal do Professor',
   eyebrow: 'AREA DO PROFESSOR',
@@ -51,7 +52,16 @@ const profileMenuItems: ProfileMenuItem[] = [
   { title: 'Sair da conta', icon: 'mdi-logout', action: logout },
 ]
 
+const showNavigationTrail = computed(() =>
+  props.active === 'central' && Boolean(props.navigationTrail?.length),
+)
+
 function navigate(item: NavItem) {
+  mobileDrawer.value = false
+  router.push(item.to)
+}
+
+function navigateTrail(item: NavigationTrailItem) {
   mobileDrawer.value = false
   router.push(item.to)
 }
@@ -95,14 +105,17 @@ onMounted(fetchUser)
           @click="navigate(item)"
         />
         <v-list-item
-          v-if="props.roomContext"
-          :title="props.roomContext.title"
+          v-for="(item, index) in props.navigationTrail"
+          v-if="showNavigationTrail"
+          :key="item.to"
+          :title="item.title"
           prepend-icon="mdi-corner-right-down"
-          active
+          :active="item.current"
           active-color="error"
           rounded="lg"
-          class="room-context-item mb-1"
-          @click="router.push(props.roomContext.to)"
+          :class="['navigation-trail-item', 'mb-1', { 'navigation-trail-current': item.current }]"
+          :style="{ marginLeft: `${20 + index * 12}px` }"
+          @click="navigateTrail(item)"
         />
       </v-list>
 
@@ -148,6 +161,22 @@ onMounted(fetchUser)
 
     <v-app-bar flat :border="'b'" :class="isDark ? 'bg-surface' : 'bg-white'">
       <v-app-bar-nav-icon class="d-flex d-md-none" @click="mobileDrawer = true" />
+      <div v-if="showNavigationTrail" class="page-navigation ml-1">
+        <v-btn
+          icon="mdi-arrow-left"
+          variant="text"
+          size="small"
+          aria-label="Voltar para a página anterior"
+          @click="router.back()"
+        />
+        <v-btn
+          icon="mdi-arrow-right"
+          variant="text"
+          size="small"
+          aria-label="Avançar para a próxima página"
+          @click="router.forward()"
+        />
+      </div>
       <v-app-bar-title>
         <span class="text-h6 font-weight-bold">{{ props.title }}</span>
       </v-app-bar-title>
@@ -189,14 +218,17 @@ onMounted(fetchUser)
           @click="navigate(item)"
         />
         <v-list-item
-          v-if="props.roomContext"
-          :title="props.roomContext.title"
+          v-for="(item, index) in props.navigationTrail"
+          v-if="showNavigationTrail"
+          :key="item.to"
+          :title="item.title"
           prepend-icon="mdi-corner-right-down"
-          active
+          :active="item.current"
           active-color="error"
           rounded="lg"
-          class="room-context-item mb-1"
-          @click="navigate({ title: props.roomContext.title, value: 'central', icon: '', to: props.roomContext.to })"
+          :class="['navigation-trail-item', 'mb-1', { 'navigation-trail-current': item.current }]"
+          :style="{ marginLeft: `${20 + index * 12}px` }"
+          @click="navigateTrail(item)"
         />
       </v-list>
       <template #append>
@@ -286,9 +318,17 @@ onMounted(fetchUser)
   pointer-events: none;
 }
 
-.room-context-item {
-  margin-left: 20px;
+.navigation-trail-item {
   font-size: 12px;
+}
+
+.navigation-trail-current {
+  font-weight: 700;
+}
+
+.page-navigation {
+  display: flex;
+  align-items: center;
 }
 
 .professor-page {

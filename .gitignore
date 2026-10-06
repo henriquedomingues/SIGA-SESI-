@@ -7,3 +7,4 @@ node_modules/
 *.pyc
 mysql_data/
 dist/
+prompt01.md

@@ -7,6 +7,15 @@ import AlunoLayout from './AlunoLayout.vue'
 type NotificationAttachment = {
   idAnexo: number
   nome: string
+  tipo?: string | null
+  tamanho?: number | null
+}
+
+type DeliveryAttachment = {
+  idArquivo: number
+  nome: string
+  tipo?: string | null
+  tamanho?: number | null
 }
 
 type StudentNotification = {
@@ -24,7 +33,10 @@ type StudentNotification = {
   nota: number | null
   comentarioProfessor: string | null
   permitirAtraso: boolean
+  bloqueada: boolean
+  dataEnvio: string | null
   anexos: NotificationAttachment[] | null
+  arquivosEntrega: DeliveryAttachment[]
   expanded: boolean
   _arquivos: File[] | null
   _observacao: string
@@ -46,7 +58,10 @@ type NotificationResponse = {
   nota: number | null
   comentarioProfessor: string | null
   permitirAtraso: boolean
+  bloqueada: boolean
+  dataEnvio?: string | null
   anexos?: NotificationAttachment[] | null
+  arquivosEntrega?: DeliveryAttachment[]
 }
 
 const filterPanel = ref(false)
@@ -106,7 +121,7 @@ const paginatedNotifications = computed(() => {
 })
 
 function normalizeDate(value?: string | null) {
-  return value ? value.split('T')[0]?.split(' ')[0] || '' : ''
+  return value ? value.replace(' ', 'T') : ''
 }
 
 function mapNotification(notification: NotificationResponse): StudentNotification {
@@ -125,7 +140,10 @@ function mapNotification(notification: NotificationResponse): StudentNotificatio
     nota: notification.nota,
     comentarioProfessor: notification.comentarioProfessor,
     permitirAtraso: notification.permitirAtraso,
+    bloqueada: notification.bloqueada,
+    dataEnvio: notification.dataEnvio || null,
     anexos: notification.anexos || null,
+    arquivosEntrega: notification.arquivosEntrega || [],
     expanded: false,
     _arquivos: null,
     _observacao: '',
@@ -169,7 +187,7 @@ function clearFilters() {
 
 function formatDate(dateStr: string | null) {
   if (!dateStr) return ''
-  const datePart = String(dateStr).split('T')[0]?.split(' ')[0] || ''
+  const datePart = String(dateStr).split(/[T ]/)[0] || ''
   const [year, month, day] = datePart.split('-')
   return year && month && day ? `${day}/${month}/${year}` : dateStr
 }
@@ -190,6 +208,58 @@ function subjectColor(subject: string) {
 
 function toggleNotification(notification: StudentNotification) {
   notification.expanded = !notification.expanded
+}
+
+function formatFileSize(size?: number | null) {
+  if (size === null || size === undefined) return ''
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function canPreview(file: { nome: string; tipo?: string | null }) {
+  const type = (file.tipo || '').toLowerCase()
+  const extension = file.nome.split('.').pop()?.toLowerCase() || ''
+  return type.startsWith('image/') || type === 'application/pdf' || type.startsWith('text/') ||
+    ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'txt', 'csv', 'json', 'xml', 'html'].includes(extension)
+}
+
+async function accessFile(url: string, file: { nome: string; tipo?: string | null }, download = false) {
+  try {
+    const response = await api.get(url, { responseType: 'blob', params: download ? { download: true } : undefined })
+    const blob = new Blob([response.data], { type: file.tipo || response.data.type || 'application/octet-stream' })
+    const objectUrl = URL.createObjectURL(blob)
+    if (download) {
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = file.nome || 'arquivo'
+      link.click()
+    } else {
+      window.open(objectUrl, '_blank', 'noopener,noreferrer')
+    }
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+  } catch (error) {
+    console.error('Erro ao acessar arquivo:', error)
+    alert('Nao foi possivel acessar o arquivo.')
+  }
+}
+
+function accessMessageFile(notification: StudentNotification, file: NotificationAttachment, download = false) {
+  return accessFile(`/api/notificacoes/${notification.id}/${userId}/anexos/${file.idAnexo}`, file, download)
+}
+
+function accessDeliveryFile(notification: StudentNotification, file: DeliveryAttachment, download = false) {
+  return accessFile(`/api/entrega/${notification.id}/${userId}/arquivos/${file.idArquivo}`, file, download)
+}
+
+function canEditDelivery(notification: StudentNotification) {
+  if (notification.bloqueada) return false
+  if (!notification.deadline) return true
+  return new Date(notification.deadline).getTime() >= Date.now() || notification.permitirAtraso
+}
+
+function isEditingDelivery(notification: StudentNotification) {
+  return notification.categoria === 'ATIVIDADE' && !notification.entregue && canEditDelivery(notification)
 }
 
 async function markAsRead(id: number) {
@@ -222,11 +292,55 @@ async function enviarAtividade(notification: StudentNotification) {
     if (data.success) {
       notification.entregue = true
       notification.atrasada = data.atrasada
+      notification.dataEnvio = data.dataEnvio || new Date().toISOString()
+      if (notification._arquivos?.length) {
+        notification.arquivosEntrega = notification._arquivos.map((file, index) => ({
+          idArquivo: -(index + 1),
+          nome: file.name,
+          tipo: file.type,
+          tamanho: file.size,
+        }))
+      }
+      notification._arquivos = null
       alert(data.atrasada ? 'Atividade enviada com atraso.' : 'Atividade enviada com sucesso.')
     }
   } catch (error) {
     console.error('Erro ao enviar atividade:', error)
     alert('Nao foi possivel enviar a atividade.')
+  } finally {
+    notification._enviando = false
+  }
+}
+
+async function desfazerEntrega(notification: StudentNotification) {
+  if (!confirm('Desfazer esta entrega para poder edita-la?')) return
+  notification._enviando = true
+  try {
+    await api.put(`/api/entrega/${notification.id}/${userId}/desfazer`)
+    notification.entregue = false
+    notification.dataEnvio = null
+    notification._arquivos = null
+    alert('Entrega desfeita. Voce pode editar os arquivos e enviar novamente.')
+  } catch (error: any) {
+    console.error('Erro ao desfazer entrega:', error)
+    alert(error.response?.data?.detail || 'Nao foi possivel desfazer a entrega.')
+  } finally {
+    notification._enviando = false
+  }
+}
+
+async function removerEntrega(notification: StudentNotification) {
+  if (!confirm('Remover os arquivos desta entrega?')) return
+  notification._enviando = true
+  try {
+    await api.delete(`/api/entrega/${notification.id}/${userId}`)
+    notification.entregue = false
+    notification.arquivosEntrega = []
+    notification.dataEnvio = null
+    alert('Entrega removida. Envie uma nova versao quando quiser.')
+  } catch (error: any) {
+    console.error('Erro ao remover entrega:', error)
+    alert(error.response?.data?.detail || 'Nao foi possivel remover a entrega.')
   } finally {
     notification._enviando = false
   }
@@ -414,7 +528,15 @@ onMounted(fetchNotifications)
               </div>
               <div class="card-status">
                 <v-chip :color="notification.read ? 'success' : 'error'" variant="flat" size="x-small">
-                  {{ notification.read ? 'Lida' : 'Nova' }}
+                  LIDA {{ notification.read ? 'OK' : 'PENDENTE' }}
+                </v-chip>
+                <v-chip
+                  v-if="notification.categoria === 'ATIVIDADE'"
+                  :color="notification.entregue ? 'success' : 'error'"
+                  variant="flat"
+                  size="x-small"
+                >
+                  ENTREGUE {{ notification.entregue ? 'OK' : 'PENDENTE' }}
                 </v-chip>
                 <v-icon
                   :icon="notification.expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
@@ -464,8 +586,12 @@ onMounted(fetchNotifications)
 
                 <div v-if="notification.categoria === 'ATIVIDADE'" class="text-body-2 mb-2">
                   <strong>Status:</strong>
-                  <span v-if="notification.entregue" class="text-success ml-1">Entregue</span>
-                  <span v-else class="text-error ml-1">Nao entregue</span>
+                  <span :class="notification.read ? 'text-success' : 'text-error'" class="ml-1">
+                    LIDA {{ notification.read ? 'OK' : 'PENDENTE' }}
+                  </span>
+                  <span :class="notification.entregue ? 'text-success' : 'text-error'" class="ml-2">
+                    ENTREGUE {{ notification.entregue ? 'OK' : 'PENDENTE' }}
+                  </span>
                 </div>
 
                 <div v-if="notification.atrasada" class="text-body-2 text-warning mb-2">
@@ -481,19 +607,73 @@ onMounted(fetchNotifications)
                   <span class="text-medium-emphasis">{{ notification.comentarioProfessor }}</span>
                 </div>
 
-                <v-list v-if="notification.anexos?.length" density="compact" class="mb-2 pa-0">
+                <div v-if="notification.anexos?.length" class="mb-3">
+                  <div class="text-subtitle-2 font-weight-bold mb-1">Arquivos do professor</div>
                   <v-list-item
                     v-for="arquivo in notification.anexos"
                     :key="arquivo.idAnexo"
-                    :title="arquivo.nome"
                     density="compact"
                     class="px-0"
                   >
                     <template #prepend>
                       <v-icon icon="mdi-paperclip" size="16" class="mr-1" />
                     </template>
+                    <v-list-item-title>{{ arquivo.nome }}</v-list-item-title>
+                    <v-list-item-subtitle>
+                      {{ arquivo.tipo || 'formato desconhecido' }} {{ formatFileSize(arquivo.tamanho) }}
+                    </v-list-item-subtitle>
+                    <template #append>
+                      <v-btn
+                        v-if="canPreview(arquivo)"
+                        icon="mdi-eye-outline"
+                        size="small"
+                        variant="text"
+                        title="Abrir arquivo"
+                        @click.stop="accessMessageFile(notification, arquivo)"
+                      />
+                      <v-btn
+                        icon="mdi-download"
+                        size="small"
+                        variant="text"
+                        title="Baixar arquivo"
+                        @click.stop="accessMessageFile(notification, arquivo, true)"
+                      />
+                    </template>
                   </v-list-item>
-                </v-list>
+                </div>
+
+                <div v-if="notification.arquivosEntrega.length" class="mb-3">
+                  <div class="text-subtitle-2 font-weight-bold mb-1">Minha entrega</div>
+                  <v-list-item
+                    v-for="arquivo in notification.arquivosEntrega"
+                    :key="arquivo.idArquivo"
+                    density="compact"
+                    class="px-0"
+                  >
+                    <template #prepend><v-icon icon="mdi-file-check-outline" size="16" class="mr-1" /></template>
+                    <v-list-item-title>{{ arquivo.nome }}</v-list-item-title>
+                    <v-list-item-subtitle>
+                      {{ arquivo.tipo || 'formato desconhecido' }} {{ formatFileSize(arquivo.tamanho) }}
+                    </v-list-item-subtitle>
+                    <template #append>
+                      <v-btn
+                        v-if="canPreview(arquivo)"
+                        icon="mdi-eye-outline"
+                        size="small"
+                        variant="text"
+                        title="Abrir arquivo"
+                        @click.stop="accessDeliveryFile(notification, arquivo)"
+                      />
+                      <v-btn
+                        icon="mdi-download"
+                        size="small"
+                        variant="text"
+                        title="Baixar arquivo"
+                        @click.stop="accessDeliveryFile(notification, arquivo, true)"
+                      />
+                    </template>
+                  </v-list-item>
+                </div>
 
                 <v-btn
                   v-if="!notification.read"
@@ -508,7 +688,21 @@ onMounted(fetchNotifications)
                   Confirmar leitura
                 </v-btn>
 
-                <div v-if="notification.categoria === 'ATIVIDADE' && !notification.entregue">
+                <v-btn
+                  v-if="notification.categoria === 'ATIVIDADE' && notification.entregue && canEditDelivery(notification)"
+                  color="primary"
+                  variant="tonal"
+                  block
+                  rounded="lg"
+                  class="mb-2 text-none"
+                  prepend-icon="mdi-undo-variant"
+                  :loading="notification._enviando"
+                  @click.stop="desfazerEntrega(notification)"
+                >
+                  Desfazer entrega
+                </v-btn>
+
+                <div v-if="isEditingDelivery(notification)">
                   <v-file-input
                     v-model="notification._arquivos"
                     label="Anexar arquivo(s)"
@@ -545,8 +739,23 @@ onMounted(fetchNotifications)
                     :loading="notification._enviando"
                     @click.stop="enviarAtividade(notification)"
                   >
-                    Enviar atividade
+                    {{ notification.arquivosEntrega.length ? 'Substituir e reenviar' : 'Enviar atividade' }}
                   </v-btn>
+                  <v-btn
+                    v-if="notification.arquivosEntrega.length"
+                    color="error"
+                    variant="text"
+                    block
+                    class="mt-1 text-none"
+                    prepend-icon="mdi-delete-outline"
+                    :loading="notification._enviando"
+                    @click.stop="removerEntrega(notification)"
+                  >
+                    Remover entrega
+                  </v-btn>
+                </div>
+                <div v-else-if="notification.categoria === 'ATIVIDADE' && notification.bloqueada" class="text-caption text-medium-emphasis">
+                  Esta entrega esta bloqueada para edicao.
                 </div>
               </div>
             </v-expand-transition>

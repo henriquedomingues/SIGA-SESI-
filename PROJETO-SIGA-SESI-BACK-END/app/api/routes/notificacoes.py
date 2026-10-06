@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, validate_current_user_id
@@ -42,6 +43,7 @@ def criar_notificacao(
     publicada: bool = Form(True),
     data_limite: str | None = Form(None),
     permitir_atraso: bool = Form(False),
+    arquivo_obrigatorio: bool = Form(False),
     ativa: bool = Form(True),
     arquivos: list[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
@@ -62,6 +64,7 @@ def criar_notificacao(
         publicada=publicada,
         data_limite=data_limite,
         permitir_atraso=permitir_atraso,
+        arquivo_obrigatorio=arquivo_obrigatorio,
         ativa=ativa,
         arquivos=arquivos,
     )
@@ -152,3 +155,65 @@ def enviar_entrega(
         observacao,
         arquivos,
     )
+
+
+@router.delete("/entrega/{id_mensagem}/{id_aluno}")
+def remover_entrega(
+    id_mensagem: int,
+    id_aluno: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    validate_current_user_id(id_aluno, current_user)
+    return NotificacaoService(db).remove_delivery(id_mensagem, id_aluno)
+
+
+@router.put("/entrega/{id_mensagem}/{id_aluno}/desfazer")
+def desfazer_entrega(
+    id_mensagem: int,
+    id_aluno: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    validate_current_user_id(id_aluno, current_user)
+    return NotificacaoService(db).undo_delivery(id_mensagem, id_aluno)
+
+
+@router.get("/notificacoes/{id_mensagem}/{id_user}/anexos/{id_anexo}")
+def obter_anexo_notificacao(
+    id_mensagem: int,
+    id_user: int,
+    id_anexo: int,
+    download: bool = False,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    validate_current_user_id(id_user, current_user)
+    file = NotificacaoService(db).get_message_attachment(id_mensagem, id_user, id_anexo)
+    if file["arquivo"] is None:
+        raise HTTPException(status_code=404, detail="Conteudo do arquivo indisponivel")
+    headers = {}
+    if download:
+        safe_name = (file["nome"] or "arquivo").replace('"', '')
+        headers["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    return Response(content=file["arquivo"], media_type=file["tipo"] or "application/octet-stream", headers=headers)
+
+
+@router.get("/entrega/{id_mensagem}/{id_aluno}/arquivos/{id_arquivo}")
+def obter_arquivo_entrega_aluno(
+    id_mensagem: int,
+    id_aluno: int,
+    id_arquivo: int,
+    download: bool = False,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    validate_current_user_id(id_aluno, current_user)
+    file = NotificacaoService(db).get_delivery_file(id_mensagem, id_aluno, id_arquivo)
+    if file["arquivo"] is None:
+        raise HTTPException(status_code=404, detail="Conteudo do arquivo indisponivel")
+    headers = {}
+    if download:
+        safe_name = (file["nome"] or "arquivo").replace('"', '')
+        headers["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    return Response(content=file["arquivo"], media_type=file["tipo"] or "application/octet-stream", headers=headers)

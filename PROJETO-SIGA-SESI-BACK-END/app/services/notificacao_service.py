@@ -52,6 +52,7 @@ class NotificacaoService:
         publicada: bool,
         data_limite: str | None,
         permitir_atraso: bool,
+        arquivo_obrigatorio: bool,
         ativa: bool,
         arquivos: list[UploadFile],
     ) -> dict:
@@ -97,6 +98,7 @@ class NotificacaoService:
                 "publicada": publicada and not agendada,
                 "dataLimite": deadline if categoria == "ATIVIDADE" else None,
                 "permitirAtraso": permitir_atraso if categoria == "ATIVIDADE" else False,
+                "arquivoObrigatorio": arquivo_obrigatorio if categoria == "ATIVIDADE" else False,
                 "ativa": ativa,
             })
 
@@ -111,6 +113,8 @@ class NotificacaoService:
                     student_id,
                     student_id in direct_student_ids,
                 )
+                if categoria == "ATIVIDADE":
+                    self.repository.create_delivery(message_id, student_id)
 
             saved_attachments = self._save_message_attachments(message_id, arquivos)
             self.db.commit()
@@ -165,6 +169,12 @@ class NotificacaoService:
                 "comentarioProfessor": row.comentarioProfessor,
                 "corrigida": bool(row.corrigida) if row.corrigida is not None else False,
                 "anexos": attachments.get(row.idMensagem, []),
+                "arquivosEntrega": [
+                    dict(file)
+                    for file in self.repository.list_delivery_files_for_student(
+                        row.idEntrega, user_id,
+                    )
+                ] if row.idEntrega else [],
             }
             for row in rows
         ]
@@ -206,32 +216,96 @@ class NotificacaoService:
         observation: str | None,
         files: list[UploadFile],
     ) -> dict:
-        delivery = self.repository.get_delivery(message_id, student_id)
+        delivery, deadline, late = self._get_editable_delivery(message_id, student_id)
+        if delivery.entregue:
+            raise HTTPException(status_code=409, detail="Desfaca a entrega antes de edita-la")
+        if deadline.arquivoObrigatorio and not files:
+            raise HTTPException(status_code=422, detail="Esta atividade exige o envio de um arquivo")
 
+        contents = []
+        for file in files:
+            content = file.file.read()
+            if len(content) > MAX_ATTACHMENT_SIZE:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"O arquivo {file.filename or 'arquivo'} excede 10 MB",
+                )
+            contents.append((file, content))
+
+        try:
+            if files:
+                self.repository.replace_delivery_files(delivery.idEntrega)
+            self.repository.update_delivery(delivery.idEntrega, late, observation)
+            for file, content in contents:
+                self.repository.add_delivery_file(
+                    delivery.idEntrega,
+                    file.filename,
+                    file.content_type,
+                    content,
+                )
+            self.db.commit()
+        except HTTPException:
+            self.db.rollback()
+            raise
+        except Exception as exc:
+            self.db.rollback()
+            logger.exception("Erro ao salvar entrega")
+            raise HTTPException(status_code=500, detail="Nao foi possivel salvar a entrega") from exc
+        return {"success": True, "atrasada": late, "dataEnvio": datetime.now().isoformat()}
+
+    def remove_delivery(self, message_id: int, student_id: int) -> dict:
+        delivery, _, _ = self._get_editable_delivery(message_id, student_id)
+        if delivery.entregue:
+            raise HTTPException(status_code=409, detail="Desfaca a entrega antes de remover os arquivos")
+        try:
+            self.repository.remove_delivery(delivery.idEntrega)
+            self.db.commit()
+        except Exception as exc:
+            self.db.rollback()
+            logger.exception("Erro ao remover entrega")
+            raise HTTPException(status_code=500, detail="Nao foi possivel remover a entrega") from exc
+        return {"success": True}
+
+    def undo_delivery(self, message_id: int, student_id: int) -> dict:
+        delivery, _, _ = self._get_editable_delivery(message_id, student_id)
+        if not delivery.entregue:
+            raise HTTPException(status_code=409, detail="A entrega ja esta em edicao")
+        try:
+            self.repository.mark_delivery_as_editable(delivery.idEntrega)
+            self.db.commit()
+        except Exception as exc:
+            self.db.rollback()
+            logger.exception("Erro ao desfazer entrega")
+            raise HTTPException(status_code=500, detail="Nao foi possivel desfazer a entrega") from exc
+        return {"success": True}
+
+    def get_message_attachment(self, message_id: int, user_id: int, attachment_id: int) -> dict:
+        file = self.repository.get_message_attachment(message_id, user_id, attachment_id)
+        if not file:
+            raise HTTPException(status_code=404, detail="Arquivo nao encontrado")
+        return dict(file)
+
+    def get_delivery_file(self, message_id: int, student_id: int, file_id: int) -> dict:
+        delivery = self.repository.get_delivery(message_id, student_id)
+        if not delivery:
+            raise HTTPException(status_code=404, detail="Entrega nao encontrada")
+        file = self.repository.get_delivery_file_for_student(delivery.idEntrega, student_id, file_id)
+        if not file:
+            raise HTTPException(status_code=404, detail="Arquivo nao encontrado")
+        return dict(file)
+
+    def _get_editable_delivery(self, message_id: int, student_id: int):
+        delivery = self.repository.get_delivery(message_id, student_id)
         if not delivery:
             raise HTTPException(status_code=404, detail="Entrega nao encontrada")
         if delivery.bloqueada:
             raise HTTPException(status_code=403, detail="Entrega bloqueada")
 
         deadline = self.repository.get_message_deadline(message_id)
-        late = False
-        if deadline.dataLimite:
-            late = datetime.now() > deadline.dataLimite
-            if late and not deadline.permitirAtraso:
-                raise HTTPException(status_code=403, detail="Prazo encerrado")
-
-        self.repository.update_delivery(delivery.idEntrega, late, observation)
-        for file in files:
-            content = file.file.read()
-            self.repository.add_delivery_file(
-                delivery.idEntrega,
-                file.filename,
-                file.content_type,
-                content,
-            )
-
-        self.db.commit()
-        return {"success": True, "atrasada": late}
+        late = bool(deadline.dataLimite and datetime.now() > deadline.dataLimite)
+        if late and not deadline.permitirAtraso:
+            raise HTTPException(status_code=403, detail="Prazo encerrado")
+        return delivery, deadline, late
 
     def _save_message_attachments(
         self,

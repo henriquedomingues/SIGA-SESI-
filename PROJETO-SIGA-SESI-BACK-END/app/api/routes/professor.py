@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import role_required
@@ -57,3 +58,58 @@ def listar_notificacoes_da_sala(
         limit,
         offset,
     )
+
+
+@router.get("/professor/salas/{class_id}/atividades/{message_id}")
+def visualizar_atividade(
+    class_id: int,
+    message_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(role_required("PROFESSOR")),
+):
+    return ProfessorService(db).get_activity(int(current_user["sub"]), class_id, message_id)
+
+
+@router.get("/professor/salas/{class_id}/notificacoes/{message_id}")
+def visualizar_notificacao(
+    class_id: int,
+    message_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(role_required("PROFESSOR")),
+):
+    return ProfessorService(db).get_class_notification(int(current_user["sub"]), class_id, message_id)
+
+
+@router.get("/professor/salas/{class_id}/atividades/{message_id}/entregas/{delivery_id}")
+def visualizar_entrega(
+    class_id: int,
+    message_id: int,
+    delivery_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(role_required("PROFESSOR")),
+):
+    return ProfessorService(db).get_activity_delivery(
+        int(current_user["sub"]), class_id, message_id, delivery_id,
+    )
+
+
+@router.get("/professor/salas/{class_id}/atividades/{message_id}/entregas/{delivery_id}/arquivos/{file_id}")
+def obter_arquivo_entrega(
+    class_id: int,
+    message_id: int,
+    delivery_id: int,
+    file_id: int,
+    download: bool = False,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(role_required("PROFESSOR")),
+):
+    file = ProfessorService(db).get_delivery_file(
+        int(current_user["sub"]), class_id, message_id, delivery_id, file_id,
+    )
+    if file["arquivo"] is None:
+        raise HTTPException(status_code=404, detail="Conteudo do arquivo indisponivel")
+    headers = {}
+    if download:
+        safe_name = (file["nome"] or "arquivo").replace('"', '')
+        headers["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    return Response(content=file["arquivo"], media_type=file["tipo"] or "application/octet-stream", headers=headers)

@@ -25,5 +25,5 @@
       "name": "Full Stack (Backend + Frontend)",
       "configurations": ["FastAPI: Debug", "Vue: Chrome"]
     }
-  ]
+  ] 
 }

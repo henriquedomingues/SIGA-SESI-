@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ProfessorDesign from './design.vue'
 import api from '@/services/api'
 
@@ -26,6 +26,7 @@ type NotificationPage = { items: Notificacao[]; total: number }
 
 const PAGE_SIZE = 6
 const route = useRoute()
+const router = useRouter()
 const classId = Number(route.params.idSala)
 const sala = ref<Sala | null>(null)
 const notifications = ref<Notificacao[]>([])
@@ -34,8 +35,6 @@ const loadingRoom = ref(true)
 const loadingNotifications = ref(false)
 const errorMessage = ref('')
 const currentPage = ref(0)
-const selectedNotification = ref<Notificacao | null>(null)
-const showDetails = ref(false)
 const filters = ref({
   busca: '',
   categoria: null as string | null,
@@ -53,10 +52,11 @@ const pageLabel = computed(() => {
   const last = Math.min((currentPage.value + 1) * PAGE_SIZE, totalNotifications.value)
   return `${first}–${last} de ${totalNotifications.value}`
 })
-const contextualRoom = computed(() => sala.value ? {
+const navigationTrail = computed(() => sala.value ? [{
   title: `Sala ${sala.value.nome}`,
   to: route.fullPath,
-} : undefined)
+  current: true,
+}] : [])
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' })
@@ -119,8 +119,17 @@ function goToPage(page: number) {
 }
 
 function openNotification(notification: Notificacao) {
-  selectedNotification.value = notification
-  showDetails.value = true
+  if (notification.categoria === 'ATIVIDADE') {
+    router.push({
+      name: 'visualizar-tarefa',
+      params: { idSala: classId, idAtividade: notification.id },
+    })
+    return
+  }
+  router.push({
+    name: 'visualizar-notificacao',
+    params: { idSala: classId, idNotificacao: notification.id },
+  })
 }
 
 onMounted(loadPage)
@@ -132,7 +141,7 @@ onMounted(loadPage)
     eyebrow="CENTRAL DE CONTROLE"
     :description="sala ? `Matéria: ${sala.materia}` : 'Carregando informações da sala.'"
     active="central"
-    :room-context="contextualRoom"
+    :navigation-trail="navigationTrail"
   >
     <template #hero-action>
       <div v-if="sala" class="hero-stat">
@@ -237,7 +246,7 @@ onMounted(loadPage)
             <div class="notification-footer">
               <span>{{ notification.prioridade }}</span>
               <v-btn size="small" color="#c7192d" variant="flat" @click="openNotification(notification)">
-                Visualizar
+                {{ notification.categoria === 'ATIVIDADE' ? 'Visualizar tarefa' : 'Visualizar notificação' }}
               </v-btn>
             </div>
           </article>
@@ -251,17 +260,6 @@ onMounted(loadPage)
       </section>
     </template>
 
-    <v-dialog v-model="showDetails" max-width="560">
-      <v-card v-if="selectedNotification" class="notification-dialog">
-        <v-card-title>{{ selectedNotification.titulo }}</v-card-title>
-        <v-card-subtitle>{{ categoryLabel(selectedNotification.categoria) }} · {{ formatDate(selectedNotification.data) }}</v-card-subtitle>
-        <v-card-text>{{ selectedNotification.descricao }}</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn color="#c7192d" variant="text" @click="showDetails = false">Fechar</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
   </ProfessorDesign>
 </template>
 
@@ -284,8 +282,7 @@ h2 { font-size: 23px; }
 .state-card, .loading-card { min-height: 150px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 24px; color: #67615c; background: #f7f5f2; border: 1px dashed #cfc7c1; }
 .state-card div { display: grid; gap: 3px; }
 .state-card strong { color: #302c29; font-family: Georgia, 'Times New Roman', serif; font-size: 18px; font-weight: 500; }
-.notification-dialog :deep(.v-card-title) { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 500; }
-:global(.theme-dark) .filter-panel, :global(.theme-dark) .notifications-section, :global(.theme-dark) .notification-dialog { background: #1d1d20; border-color: #333336; box-shadow: none; }
+:global(.theme-dark) .filter-panel, :global(.theme-dark) .notifications-section { background: #1d1d20; border-color: #333336; box-shadow: none; }
 :global(.theme-dark) h2, :global(.theme-dark) .notification-card h3, :global(.theme-dark) .state-card strong { color: #f5f2ef; }
 :global(.theme-dark) .notification-card, :global(.theme-dark) .state-card, :global(.theme-dark) .loading-card { background: #252528; border-color: #3a3a3d; }
 :global(.theme-dark) .notification-topline span, :global(.theme-dark) .notification-card p, :global(.theme-dark) .page-label, :global(.theme-dark) .pagination-controls, :global(.theme-dark) .state-card, :global(.theme-dark) .notification-footer span { color: #bbb5b1; }

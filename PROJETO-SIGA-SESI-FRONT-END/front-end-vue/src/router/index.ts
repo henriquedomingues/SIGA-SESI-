@@ -32,6 +32,24 @@ const routes: RouteRecordRaw[] = [
     name: 'sala-de-aula',
     component: () => import('../views/viewsProfessores/SalaDeAula.vue'),
     meta: { requiresAuth: true, role: 'PROFESSOR' }
+  },
+  {
+    path: '/centraldecomando/salas/:idSala/atividades/:idAtividade',
+    name: 'visualizar-tarefa',
+    component: () => import('../views/viewsProfessores/VisualizarTarefa.vue'),
+    meta: { requiresAuth: true, role: 'PROFESSOR' }
+  },
+  {
+    path: '/centraldecomando/salas/:idSala/notificacoes/:idNotificacao',
+    name: 'visualizar-notificacao',
+    component: () => import('../views/viewsProfessores/VisualizarNotificacao.vue'),
+    meta: { requiresAuth: true, role: 'PROFESSOR' }
+  },
+  {
+    path: '/centraldecomando/salas/:idSala/atividades/:idAtividade/entregas/:idEntrega',
+    name: 'detalhes-entrega',
+    component: () => import('../views/viewsProfessores/DetalhesEntrega.vue'),
+    meta: { requiresAuth: true, role: 'PROFESSOR' }
   }
 
 ]

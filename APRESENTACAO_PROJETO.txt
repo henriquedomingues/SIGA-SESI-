@@ -1,0 +1,99 @@
+==================================================
+SLIDE 1 — SIGA SESI
+
+O SIGA SESI é uma plataforma web em desenvolvimento para centralizar a comunicação escolar e o acompanhamento de atividades. O sistema reúne, em um mesmo ambiente, avisos, atividades, prazos, entregas e consultas destinadas aos perfis de aluno e professor.
+
+==================================================
+SLIDE 2 — OBJETIVO DO PROJETO
+
+O projeto busca organizar informações acadêmicas que podem estar distribuídas em diferentes meios de comunicação. A proposta é oferecer um ponto de acesso em que o professor publica conteúdos e acompanha a turma, enquanto o aluno consulta suas demandas e registra entregas.
+
+==================================================
+SLIDE 3 — VISÃO GERAL DA SOLUÇÃO
+
+A solução é composta por uma aplicação web, uma API e um banco de dados. A interface foi construída para navegação pelo navegador e se comunica com o servidor para autenticar usuários, consultar dados e registrar ações, como leitura de avisos e envio de atividades.
+
+==================================================
+SLIDE 4 — PERFIS DE USUÁRIO
+
+O sistema possui fluxos implementados para Aluno e Professor. O aluno consulta mensagens destinadas a ele e entrega atividades; o professor publica avisos e atividades e acompanha as salas sob sua responsabilidade. Há também um painel administrativo separado para usuários ADMIN, voltado à administração de usuários e matrículas.
+
+==================================================
+SLIDE 5 — TELA DE LOGIN
+
+A tela inicial permite selecionar a escola e o tipo de acesso, Aluno ou Professor. O aluno pode entrar com RM, e-mail ou CPF; o professor, com e-mail ou CPF. O sistema valida a senha, o perfil escolhido e a existência de uma matrícula ativa na escola antes de liberar o acesso à área correspondente.
+
+==================================================
+SLIDE 6 — CONTROLE DE ACESSO
+
+Após o login, o sistema gera um token de acesso temporário. As rotas da aplicação direcionam cada perfil para sua área e o servidor verifica permissões nas operações protegidas. Há ainda um mecanismo que bloqueia temporariamente novas tentativas após muitas falhas de login no mesmo endereço de origem.
+
+==================================================
+SLIDE 7 — ÁREA DO ALUNO: NOTIFICAÇÕES
+
+A área do aluno concentra os avisos e atividades destinados ao usuário. Cada item apresenta informações como título, descrição, categoria, prioridade, disciplina, data, prazo e situação de leitura ou entrega. A tela organiza a consulta das demandas acadêmicas em uma única lista.
+
+==================================================
+SLIDE 8 — CONSULTA E LEITURA DE MENSAGENS
+
+O aluno pode filtrar as notificações por situação de leitura, matéria, categoria, prioridade e período. Também pode marcar uma mensagem individual como lida ou confirmar a leitura de todas as mensagens disponíveis. Dessa forma, o sistema registra o acompanhamento dos comunicados enviados.
+
+==================================================
+SLIDE 9 — ENTREGA DE ATIVIDADES
+
+Quando uma mensagem é classificada como atividade, o aluno pode enviar uma observação e anexar arquivos. A entrega pode ser atualizada, desfeita ou removida enquanto as regras da atividade permitirem. O sistema considera prazo, possibilidade de atraso e exigência de arquivo na lógica de entrega.
+
+==================================================
+SLIDE 10 — ANEXOS PARA O ALUNO
+
+Os anexos publicados pelo professor podem ser visualizados ou baixados pelo aluno autorizado. Da mesma forma, os arquivos enviados pelo próprio aluno em uma entrega ficam associados à respectiva atividade. Isso permite concentrar materiais e evidências de envio no mesmo fluxo.
+
+==================================================
+SLIDE 11 — ÁREA DO PROFESSOR: PUBLICAÇÃO DE AVISOS E ATIVIDADES
+
+O professor dispõe de um formulário para criar avisos ou atividades. Nele é possível informar título, descrição, prioridade, disciplina, turmas e alunos específicos, além de solicitar confirmação de leitura, adicionar anexos, definir prazo e configurar publicação imediata, agendada ou como rascunho.
+
+==================================================
+SLIDE 12 — DESTINATÁRIOS E HISTÓRICO DE PUBLICAÇÕES
+
+Na criação de uma comunicação, o professor pode escolher uma ou mais turmas e complementar a seleção com alunos específicos. A interface mostra uma estimativa de destinatários e apresenta as publicações recentes, facilitando a conferência do conteúdo que já foi preparado ou disponibilizado.
+
+==================================================
+SLIDE 13 — CENTRAL DE CONTROLE DO PROFESSOR
+
+A Central de Controle lista as salas e matérias vinculadas ao professor autenticado. A partir dela, o docente acessa cada sala para consultar os alunos e as comunicações relacionadas. Essa tela funciona como ponto de partida para o acompanhamento das turmas.
+
+==================================================
+SLIDE 14 — SALA DE AULA E ACOMPANHAMENTO
+
+Na tela de uma sala, o professor consulta avisos e atividades associados à turma. A lista possui busca, filtros por aluno, categoria e período, além de paginação. Cada item direciona para uma visão detalhada do aviso ou da atividade selecionada.
+
+==================================================
+SLIDE 15 — DETALHES DE AVISOS E ATIVIDADES
+
+Para avisos, o professor pode visualizar o conteúdo e a relação de alunos que confirmaram a leitura. Para atividades, a tela apresenta prazo, disciplina, quantidade de alunos, total de entregas e lista dos estudantes que entregaram ou ainda não entregaram. Os arquivos enviados pelos alunos também podem ser consultados e baixados.
+
+==================================================
+SLIDE 16 — PAINEL ADMINISTRATIVO
+
+O projeto inclui um painel administrativo independente da interface principal. O acesso é restrito ao perfil ADMIN e permite consultar, editar, pesquisar e exportar dados de usuários, além de criar e editar matrículas. Não há, no entanto, uma tela administrativa integrada à SPA.
+
+==================================================
+SLIDE 17 — DADOS E INTEGRAÇÃO DO SISTEMA
+
+O banco de dados armazena usuários, matrículas, escolas, turmas, disciplinas, vínculos de professor com turma e matéria, mensagens, destinatários, anexos e entregas. A aplicação web envia requisições para uma API, que aplica as regras de acesso e realiza as consultas e gravações no banco de dados.
+
+==================================================
+SLIDE 18 — FUNCIONALIDADES AINDA NÃO IMPLEMENTADAS
+
+Não foram encontradas telas ou fluxos completos de cadastro de usuários e recuperação de senha. Os perfis de coordenador e responsável aparecem como possibilidades do projeto, mas não possuem entidade, rota ou interface implementada. Também não há fluxo de correção, atribuição de nota ou reabertura de atividades, embora o banco possua campos e uma tabela relacionados a esses temas.
+
+==================================================
+SLIDE 19 — LIMITAÇÕES IDENTIFICADAS
+
+O projeto está em evolução e não possui testes automatizados. Há uma divergência entre o código e o script de criação do banco: a aplicação utiliza a configuração de arquivo obrigatório em atividades, mas essa coluna não está presente no script de inicialização disponível. Além disso, a criação de notificações requer reforço de permissão no servidor para garantir que apenas professores autorizados publiquem conteúdo em seu próprio nome.
+
+==================================================
+SLIDE 20 — CONCLUSÃO
+
+O SIGA SESI já apresenta um protótipo funcional para centralizar a comunicação entre professor e aluno, incluindo autenticação, publicação de avisos e atividades, leitura de mensagens, envio de entregas e acompanhamento por turma. A continuidade do projeto deve priorizar o alinhamento do banco de dados, o fortalecimento das permissões, a implementação das funcionalidades pendentes e os testes integrados.

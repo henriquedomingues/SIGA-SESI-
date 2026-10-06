@@ -93,12 +93,12 @@ class NotificacaoRepository:
                 tituloMensagem, descricaoMensagem, idMateria, idClasseDeAula,
                 idProfessor, categoria, prioridade, solicitarConfirmacaoLeitura,
                 agendada, dataAgendamento, publicada, dataLimite, permitirAtraso,
-                ativa
+                arquivoObrigatorio, ativa
             ) VALUES (
                 :titulo, :descricao, :idMateria, :idClasseDeAula, :idProfessor,
                 :categoria, :prioridade, :solicitarConfirmacaoLeitura,
                 :agendada, :dataAgendamento, :publicada, :dataLimite,
-                :permitirAtraso, :ativa
+                :permitirAtraso, :arquivoObrigatorio, :ativa
             )
         """), values)
         return int(result.lastrowid)
@@ -230,7 +230,7 @@ class NotificacaoRepository:
         placeholders = ", ".join(f":id_{index}" for index in range(len(message_ids)))
         params = {f"id_{index}": value for index, value in enumerate(message_ids)}
         rows = self.db.execute(text(f"""
-            SELECT idAnexo, idMensagem, nomeArquivo, tipoArquivo
+            SELECT idAnexo, idMensagem, nomeArquivo, tipoArquivo, tamanhoArquivo
             FROM tblanexo
             WHERE idMensagem IN ({placeholders})
         """), params).fetchall()
@@ -241,8 +241,23 @@ class NotificacaoRepository:
                 "idAnexo": row.idAnexo,
                 "nome": row.nomeArquivo,
                 "tipo": row.tipoArquivo,
+                "tamanho": row.tamanhoArquivo,
             })
         return attachments
+
+    def get_message_attachment(self, message_id: int, user_id: int, attachment_id: int):
+        return self.db.execute(text("""
+            SELECT a.nomeArquivo AS nome, a.tipoArquivo AS tipo, a.arquivo
+            FROM tblAnexo a
+            JOIN tblMensagemAluno ma ON ma.idMensagem = a.idMensagem
+            WHERE a.idMensagem = :message_id
+              AND a.idAnexo = :attachment_id
+              AND ma.idUser = :user_id
+        """), {
+            "message_id": message_id,
+            "attachment_id": attachment_id,
+            "user_id": user_id,
+        }).mappings().first()
 
     def confirm_read(self, message_id: int, user_id: int) -> None:
         self.db.execute(text("""
@@ -281,17 +296,23 @@ class NotificacaoRepository:
 
     def get_delivery(self, message_id: int, student_id: int):
         return self.db.execute(text("""
-            SELECT idEntrega, bloqueada
+            SELECT idEntrega, bloqueada, entregue
             FROM tblentregaatividade
             WHERE idMensagem = :idMensagem AND idAluno = :idAluno
         """), {"idMensagem": message_id, "idAluno": student_id}).fetchone()
 
     def get_message_deadline(self, message_id: int):
         return self.db.execute(text("""
-            SELECT dataLimite, permitirAtraso
+            SELECT dataLimite, permitirAtraso, arquivoObrigatorio
             FROM tblmensagem
             WHERE idMensagem = :id
         """), {"id": message_id}).fetchone()
+
+    def create_delivery(self, message_id: int, student_id: int) -> None:
+        self.db.execute(text("""
+            INSERT INTO tblEntregaAtividade (idMensagem, idAluno)
+            VALUES (:idMensagem, :idAluno)
+        """), {"idMensagem": message_id, "idAluno": student_id})
 
     def update_delivery(self, delivery_id: int, late: bool, observation: str | None):
         self.db.execute(text("""
@@ -302,6 +323,14 @@ class NotificacaoRepository:
                 dataEnvio = NOW()
             WHERE idEntrega = :idEntrega
         """), {"atrasada": late, "obs": observation, "idEntrega": delivery_id})
+
+    def mark_delivery_as_editable(self, delivery_id: int) -> None:
+        self.db.execute(text("""
+            UPDATE tblentregaatividade SET
+                entregue = FALSE,
+                dataEnvio = NULL
+            WHERE idEntrega = :idEntrega
+        """), {"idEntrega": delivery_id})
 
     def add_delivery_file(
         self,
@@ -323,3 +352,47 @@ class NotificacaoRepository:
             "tamanho": len(content),
             "arquivo": content,
         })
+
+    def list_delivery_files_for_student(self, delivery_id: int, student_id: int):
+        return self.db.execute(text("""
+            SELECT af.idArquivo AS idArquivo, af.nomeArquivo AS nome,
+                   af.tipoArquivo AS tipo, af.tamanhoArquivo AS tamanho,
+                   af.dataUpload AS dataUpload
+            FROM tblArquivoEntrega af
+            JOIN tblEntregaAtividade e ON e.idEntrega = af.idEntrega
+            WHERE af.idEntrega = :delivery_id AND e.idAluno = :student_id
+            ORDER BY af.idArquivo
+        """), {
+            "delivery_id": delivery_id,
+            "student_id": student_id,
+        }).mappings().all()
+
+    def get_delivery_file_for_student(self, delivery_id: int, student_id: int, file_id: int):
+        return self.db.execute(text("""
+            SELECT af.nomeArquivo AS nome, af.tipoArquivo AS tipo, af.arquivo
+            FROM tblArquivoEntrega af
+            JOIN tblEntregaAtividade e ON e.idEntrega = af.idEntrega
+            WHERE af.idEntrega = :delivery_id
+              AND af.idArquivo = :file_id
+              AND e.idAluno = :student_id
+        """), {
+            "delivery_id": delivery_id,
+            "file_id": file_id,
+            "student_id": student_id,
+        }).mappings().first()
+
+    def replace_delivery_files(self, delivery_id: int) -> None:
+        self.db.execute(text("""
+            DELETE FROM tblArquivoEntrega WHERE idEntrega = :delivery_id
+        """), {"delivery_id": delivery_id})
+
+    def remove_delivery(self, delivery_id: int) -> None:
+        self.db.execute(text("""
+            DELETE FROM tblArquivoEntrega WHERE idEntrega = :delivery_id
+        """), {"delivery_id": delivery_id})
+        self.db.execute(text("""
+            UPDATE tblEntregaAtividade
+            SET entregue = FALSE, atrasada = FALSE, dataEnvio = NULL,
+                observacaoAluno = NULL
+            WHERE idEntrega = :delivery_id
+        """), {"delivery_id": delivery_id})
