@@ -14,7 +14,12 @@ export default defineConfig({
     },
   },
   server: {
-    host: '0.0.0.0',
-    port: 5173,
+    host: true,
+    allowedHosts: ['.trycloudflare.com'],
+    proxy: {
+      '/auth': 'http://localhost:8000',
+      '/escolas': 'http://localhost:8000',
+      '/api': 'http://localhost:8000',
+    },
   },
 })
