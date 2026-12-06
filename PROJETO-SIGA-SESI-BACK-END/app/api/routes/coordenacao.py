@@ -107,12 +107,17 @@ def foto_pessoa(person_id:int,db:Session=Depends(get_db),user:dict=Depends(role_
 @router.get('/coordenacao/professores')
 def professores(db:Session=Depends(get_db),user:dict=Depends(role_required('COORDENADOR'))):
     school=CoordenacaoService(db).school(int(user['sub']))
-    return [dict(row) for row in db.execute(text('''SELECT DISTINCT u.idUser AS id,u.nomeUser AS nome FROM tblUser u JOIN tblMatricula m ON m.idUser=u.idUser AND m.ativo=1 WHERE u.tipoUser='PROFESSOR' AND m.idEscola=:school ORDER BY u.nomeUser'''),{'school':school}).mappings()]
+    result=[dict(row) for row in db.execute(text('''SELECT DISTINCT u.idUser AS id,u.nomeUser AS nome FROM tblUser u JOIN tblMatricula m ON m.idUser=u.idUser AND m.ativo=1 WHERE u.tipoUser='PROFESSOR' AND m.idEscola=:school ORDER BY u.nomeUser'''),{'school':school}).mappings()]
+    assignments=db.execute(text('''SELECT DISTINCT pcm.idUser AS professorId, c.idClasseDeAula AS salaId, c.nomeClasse AS turma, c.anoLetivo, mat.nomeMateria AS materia FROM tblProfessorClasseMateria pcm JOIN tblClasseDeAula c ON c.idClasseDeAula=pcm.idClasseDeAula JOIN tblMateria mat ON mat.idMateria=pcm.idMateria WHERE c.idEscola=:school ORDER BY c.anoLetivo DESC,c.nomeClasse,mat.nomeMateria'''), {'school':school}).mappings().all()
+    grouped={}
+    for row in assignments: grouped.setdefault(row['professorId'], []).append(dict(row))
+    for professor in result: professor['turmas']=grouped.get(professor['id'], [])
+    return result
 
 @router.get('/coordenacao/alunos')
 def alunos_escola(db:Session=Depends(get_db),user:dict=Depends(role_required('COORDENADOR'))):
     school=CoordenacaoService(db).school(int(user['sub']))
-    return [dict(row) for row in db.execute(text('''SELECT a.idUser AS id,u.nomeUser AS nome,c.nomeClasse AS turma,c.anoLetivo
+    return [dict(row) for row in db.execute(text('''SELECT a.idUser AS id,u.nomeUser AS nome,c.idClasseDeAula AS salaId,c.nomeClasse AS turma,c.anoLetivo
        FROM tblAluno a JOIN tblUser u ON u.idUser=a.idUser JOIN tblClasseDeAula c ON c.idClasseDeAula=a.idClasseDeAula
        WHERE c.idEscola=:school ORDER BY u.nomeUser'''),{'school':school}).mappings()]
 
