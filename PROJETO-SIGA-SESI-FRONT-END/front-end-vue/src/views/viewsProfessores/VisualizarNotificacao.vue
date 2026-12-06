@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProfessorDesign from './design.vue'
 import api from '@/services/api'
+import StudentAvatar from '@/components/StudentAvatar.vue'
 
 type Visualizador = { alunoId: number; alunoNome: string; dataLeitura: string | null }
 type Notificacao = {
@@ -119,7 +120,7 @@ onMounted(carregarNotificacao)
             <thead><tr><th>Nome do aluno</th><th>Situação</th><th>Data de visualização</th></tr></thead>
             <tbody>
               <tr v-for="visualizador in visualizadoresFiltrados" :key="visualizador.alunoId">
-                <td class="student-name">{{ visualizador.alunoNome }}</td>
+                <td class="student-name"><div class="student-name-content"><StudentAvatar :student-id="visualizador.alunoId" :name="visualizador.alunoNome" /> <span>{{ visualizador.alunoNome }}</span></div></td>
                 <td><v-chip size="x-small" color="success" variant="tonal">Visualizou</v-chip></td>
                 <td>{{ formatDate(visualizador.dataLeitura) }}</td>
               </tr>
@@ -133,6 +134,7 @@ onMounted(carregarNotificacao)
 </template>
 
 <style scoped>
+.student-name-content { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
 .notification-panel, .content-panel, .table-panel { max-width: 1440px; margin: 0 auto 18px; padding: 20px; background: #fff; border: 1px solid #e4dfda; box-shadow: 0 18px 50px rgba(42,31,28,.04); }.notification-panel, .notification-info, .view-summary, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }.notification-info { flex: 1; align-items: stretch; justify-content: flex-start; flex-wrap: wrap; }.notification-info div { min-width: 155px; display: grid; gap: 5px; }.notification-info span, .section-kicker { color: #c7192d; font-size: 10px; font-weight: 800; letter-spacing: .12em; }.notification-info strong { color: #403a36; font-size: 14px; }.view-summary { flex-shrink: 0; }.summary-item { min-width: 112px; padding: 12px 15px; display: grid; gap: 3px; border-left: 3px solid; background: #f7f5f2; }.summary-item span { color: #67615c; font-size: 12px; }.summary-item strong { font: 500 28px/1 Georgia, 'Times New Roman', serif; }.summary-item.success { border-color: #4d856b; }.summary-item.success strong { color: #347457; }.summary-item.error { border-color: #c7192d; }.summary-item.error strong { color: #c7192d; }.notification-message { max-width: 860px; margin: 0; color: #514c48; white-space: pre-wrap; line-height: 1.6; }.panel-heading { align-items: flex-start; margin-bottom: 18px; }.section-kicker { margin: 0 0 6px; }h2 { margin: 0; font: 500 23px Georgia, 'Times New Roman', serif; }.search-field { max-width: 360px; margin-bottom: 16px; }.table-scroll { overflow-x: auto; border: 1px solid #e4dfda; }th { color: #67615c; font-size: 11px; font-weight: 800; }td { font-size: 13px; }.student-name { min-width: 180px; font-weight: 700; }.empty-row { padding: 30px; text-align: center; color: #67615c; }.state-card { min-height: 180px; display: flex; align-items: center; justify-content: center; gap: 14px; color: #67615c; background: #f7f5f2; border: 1px dashed #cfc7c1; }
 :global(.theme-dark) .notification-panel, :global(.theme-dark) .content-panel, :global(.theme-dark) .table-panel { background: #1d1d20; border-color: #333336; box-shadow: none; }:global(.theme-dark) .summary-item { background: #252528; }:global(.theme-dark) h2, :global(.theme-dark) .notification-info strong, :global(.theme-dark) .student-name { color: #f5f2ef; }:global(.theme-dark) .notification-message, :global(.theme-dark) th, :global(.theme-dark) td, :global(.theme-dark) .summary-item span { color: #bbb5b1; }
 @media (max-width: 900px) { .notification-panel, .panel-heading { align-items: stretch; flex-direction: column; }.view-summary { align-self: stretch; }.summary-item { flex: 1; } } @media (max-width: 700px) { .notification-panel, .content-panel, .table-panel { padding: 16px; }.search-field { max-width: none; } }

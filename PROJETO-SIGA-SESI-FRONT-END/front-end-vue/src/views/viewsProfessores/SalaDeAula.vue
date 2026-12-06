@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProfessorDesign from './design.vue'
 import api from '@/services/api'
+import StudentAvatar from '@/components/StudentAvatar.vue'
 
 type Aluno = { id: number; nome: string }
 type Sala = {
@@ -204,7 +205,11 @@ onMounted(loadPage)
             density="compact"
             hide-details
             clearable
-          />
+          >
+            <template #item="{ props: itemProps, item }">
+              <v-list-item v-bind="itemProps"><template v-if="item.id" #prepend><StudentAvatar :student-id="item.id" :name="item.nome" /></template></v-list-item>
+            </template>
+          </v-select>
           <v-text-field v-model="filters.dataInicio" label="A partir de" type="date" variant="outlined" density="compact" hide-details />
           <v-text-field v-model="filters.dataFim" label="Até" type="date" variant="outlined" density="compact" hide-details />
           <v-btn color="#c7192d" variant="flat" class="filter-button" @click="applyFilters">Filtrar</v-btn>

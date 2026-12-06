@@ -1,0 +1,48 @@
+/* Linguagem visual compartilhada pelas áreas do aluno e do professor. */
+:root { font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.student-shell, .professor-shell { font-family: Inter, system-ui, sans-serif !important; }
+.student-shell .student-page, .professor-shell .professor-page { background: #f7f5f5 !important; padding: clamp(18px, 2.6vw, 38px) !important; }
+.student-shell .compact-hero, .professor-shell .compact-hero { position: relative; overflow: hidden; min-height: 165px; padding: clamp(24px, 3vw, 40px) !important; border: 0 !important; border-radius: 24px !important; background: linear-gradient(110deg, #fff 40%, #fff0f1 100%) !important; box-shadow: 0 12px 40px #672a340a; }
+.student-shell .compact-hero::after, .professor-shell .compact-hero::after { content: ''; position: absolute; right: 10%; top: -120px; width: 240px; height: 240px; border-radius: 50%; border: 42px solid #d51e3508; pointer-events: none; }
+.student-shell .hero h1, .professor-shell .hero h1 { font-family: inherit !important; font-size: clamp(29px, 3vw, 42px) !important; font-weight: 800 !important; letter-spacing: -.045em; color: #292329; }
+.student-shell .hero p:not(.eyebrow), .professor-shell .hero p:not(.eyebrow) { color: #81777b !important; font-size: 14px !important; line-height: 1.6; }
+.student-shell .eyebrow, .professor-shell .eyebrow { color: #cf2639 !important; font-size: 10px !important; letter-spacing: .14em !important; }
+.student-shell .hero-stat, .professor-shell .hero-stat { position: relative; z-index: 1; min-width: 135px; padding: 17px 20px; border-radius: 18px !important; color: #fff; background: #cf2639 !important; box-shadow: 0 10px 26px #c7192d2b; }
+.student-shell .hero-stat strong, .professor-shell .hero-stat strong { font-family: inherit !important; font-weight: 800; }
+.student-shell .hero-stat span, .professor-shell .hero-stat span { color: #ffe5e8 !important; }
+.student-shell .v-navigation-drawer, .professor-shell .v-navigation-drawer { border-color: #f1ebec !important; }
+.student-shell .v-navigation-drawer .v-list, .professor-shell .v-navigation-drawer .v-list { padding-left: 12px; padding-right: 12px; }
+.student-shell .v-list-item, .professor-shell .v-list-item { border-radius: 12px !important; }
+.student-shell .v-list-item--active, .professor-shell .v-list-item--active { font-weight: 700; }
+.student-shell .v-app-bar, .professor-shell .v-app-bar { border-color: #f1ebec !important; }
+.student-shell .v-app-bar-title, .professor-shell .v-app-bar-title { letter-spacing: -.02em; }
+.student-shell .v-btn, .professor-shell .v-btn { border-radius: 12px !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 700; }
+.student-shell .v-field, .professor-shell .v-field { border-radius: 12px !important; }
+.student-shell .v-chip, .professor-shell .v-chip { border-radius: 9px !important; font-weight: 700; letter-spacing: .01em; }
+.student-shell .notification-card, .professor-shell .notification-card, .professor-shell .room-card { border: 1px solid #eee6e8 !important; border-radius: 19px !important; background: #fff !important; box-shadow: 0 8px 24px #51283208 !important; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease !important; }
+.student-shell .notification-card:hover, .professor-shell .notification-card:hover, .professor-shell .room-card:hover { transform: translateY(-4px); border-color: #e9b6bd !important; box-shadow: 0 14px 32px #a52a3b14 !important; }
+.student-shell .notification-card.unread-card { border-left: 4px solid #d51e35 !important; }
+.student-shell .notification-card .v-card-text { padding: 22px !important; }
+.student-shell .notification-card .text-subtitle-2 { font-size: 16px !important; line-height: 1.35; letter-spacing: -.02em; }
+.student-shell .summary-row { margin: 28px 0 16px !important; }
+.student-shell .empty-state, .student-shell .v-card, .professor-shell .panel, .professor-shell .preview-card, .professor-shell .recent-card, .professor-shell .rooms-panel, .professor-shell .filter-panel, .professor-shell .activity-panel, .professor-shell .notification-panel, .professor-shell .content-panel, .professor-shell .details-panel, .professor-shell .table-panel, .professor-shell .state-card, .professor-shell .loading-card { border-radius: 20px !important; }
+.professor-shell .rooms-panel, .professor-shell .filter-panel, .professor-shell .panel, .professor-shell .table-panel, .professor-shell .content-panel, .professor-shell .activity-panel, .professor-shell .notification-panel, .professor-shell .details-panel { border-color: #eee6e8 !important; box-shadow: 0 10px 32px #51283208 !important; }
+.professor-shell h2, .professor-shell h3 { font-family: inherit !important; letter-spacing: -.035em; font-weight: 750 !important; }
+.professor-shell .section-heading > span { border-radius: 10px; border: 0 !important; background: #fff0f1; }
+.professor-shell .room-card { border-top: 4px solid #d51e35 !important; }
+.professor-shell .room-card h3 { font-size: 27px !important; }
+.professor-shell .v-table { border-radius: 14px; overflow: hidden; }
+.theme-dark.student-shell .student-page, .theme-dark.professor-shell .professor-page { background: #171519 !important; }
+.theme-dark.student-shell .compact-hero, .theme-dark.professor-shell .compact-hero { background: linear-gradient(110deg, #252125, #392027) !important; }
+.theme-dark.student-shell .hero h1, .theme-dark.professor-shell .hero h1 { color: #fff !important; }
+.theme-dark.student-shell .hero p:not(.eyebrow), .theme-dark.professor-shell .hero p:not(.eyebrow) { color: #bfb2b6 !important; }
+.theme-dark.student-shell .notification-card, .theme-dark.professor-shell .notification-card, .theme-dark.professor-shell .room-card { background: #252125 !important; border-color: #40383b !important; }
+.theme-dark.student-shell .v-navigation-drawer, .theme-dark.professor-shell .v-navigation-drawer, .theme-dark.student-shell .v-app-bar, .theme-dark.professor-shell .v-app-bar { border-color: #393236 !important; }
+@media (max-width: 700px) { .student-shell .compact-hero, .professor-shell .compact-hero { gap: 18px; }.student-shell .hero-stat, .professor-shell .hero-stat { align-self: flex-start; min-width: 120px; }.student-shell .student-page, .professor-shell .professor-page { padding: 16px !important; } }
+@media (prefers-reduced-motion: reduce) { .student-shell *, .professor-shell * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+/* Superfícies das páginas docentes no tema escuro. */
+.theme-dark.professor-shell :is(.panel, .preview-card, .recent-card, .rooms-panel, .filter-panel, .activity-panel, .notification-panel, .content-panel, .details-panel, .table-panel, .state-card, .loading-card) { background: #242125 !important; border-color: #40383c !important; color: #f1ebed; box-shadow: none !important; }
+.theme-dark.professor-shell :is(.selection-summary, .summary-item, .empty-files, .file-row) { background: #2c282c !important; border-color: #494046 !important; color: #eee7e9; }
+.theme-dark.professor-shell .section-heading > span { background: #4a2930 !important; color: #ff9eac; }
+.theme-dark.professor-shell .v-table { background: #242125 !important; color: #f1ebed !important; }
+.theme-dark.professor-shell .v-table th, .theme-dark.professor-shell .v-table td { border-color: #40383c !important; }

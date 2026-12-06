@@ -373,7 +373,7 @@ onMounted(fetchNotifications)
       <div class="hero-stat">
         <v-icon icon="mdi-bell-ring-outline" size="22" />
         <strong>{{ unreadCount }}</strong>
-        <span>nao lidas</span>
+        <span>não lidas</span>
       </div>
     </template>
 
@@ -468,10 +468,10 @@ onMounted(fetchNotifications)
           prepend-icon="mdi-bell-ring"
           size="small"
         >
-          {{ unreadCount }} {{ unreadCount === 1 ? 'nao lida' : 'nao lidas' }}
+          {{ unreadCount }} {{ unreadCount === 1 ? 'não lida' : 'não lidas' }}
         </v-chip>
         <span class="text-body-2 text-medium-emphasis">
-          {{ notifications.length }} notificacoes - pagina {{ currentPage }} de {{ totalPages }}
+          {{ notifications.length }} notificações · página {{ currentPage }} de {{ totalPages }}
         </span>
       </div>
       <v-btn
@@ -527,16 +527,16 @@ onMounted(fetchNotifications)
                 <p class="text-subtitle-2 font-weight-bold mt-1 mb-0">{{ notification.title }}</p>
               </div>
               <div class="card-status">
-                <v-chip :color="notification.read ? 'success' : 'error'" variant="flat" size="x-small">
-                  LIDA {{ notification.read ? 'OK' : 'PENDENTE' }}
+                <v-chip :color="notification.read ? 'success' : 'error'" variant="tonal" size="x-small">
+                  {{ notification.read ? 'Lida' : 'Não lida' }}
                 </v-chip>
                 <v-chip
                   v-if="notification.categoria === 'ATIVIDADE'"
                   :color="notification.entregue ? 'success' : 'error'"
-                  variant="flat"
+                  variant="tonal"
                   size="x-small"
                 >
-                  ENTREGUE {{ notification.entregue ? 'OK' : 'PENDENTE' }}
+                  {{ notification.entregue ? 'Entregue' : 'Pendente' }}
                 </v-chip>
                 <v-icon
                   :icon="notification.expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"

@@ -391,7 +391,11 @@ onMounted(loadPageData)
                 density="compact"
                 color="#c7192d"
                 prepend-inner-icon="mdi-account-search-outline"
-              />
+              >
+                <template #item="{ props: itemProps, item }">
+                  <v-list-item v-bind="itemProps"><template #prepend><StudentAvatar :student-id="item.id" :name="item.nome" /></template></v-list-item>
+                </template>
+              </v-autocomplete>
 
               <div class="selection-summary">
                 <span>

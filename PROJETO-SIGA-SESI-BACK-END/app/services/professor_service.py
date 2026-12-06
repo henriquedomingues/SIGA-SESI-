@@ -8,6 +8,12 @@ class ProfessorService:
     def __init__(self, db: Session):
         self.repository = ProfessorRepository(db)
 
+    def get_student_photo(self, professor_id: int, student_id: int):
+        photo = self.repository.get_student_photo(professor_id, student_id)
+        if not photo or not photo.fotoPerfil:
+            raise HTTPException(status_code=404, detail="Foto não encontrada")
+        return photo
+
     def list_classes(self, professor_id: int) -> list[dict]:
         return [dict(row) for row in self.repository.list_classes(professor_id)]
 

@@ -6,6 +6,19 @@ class ProfessorRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def get_student_photo(self, professor_id: int, student_id: int):
+        return self.db.execute(text("""
+            SELECT u.fotoPerfil, u.fotoTipo
+            FROM tblAluno a
+            JOIN tblUser u ON u.idUser = a.idUser
+            WHERE a.idUser = :student_id
+              AND EXISTS (
+                  SELECT 1 FROM tblProfessorClasseMateria pcm
+                  WHERE pcm.idUser = :professor_id
+                    AND pcm.idClasseDeAula = a.idClasseDeAula
+              )
+        """), {"professor_id": professor_id, "student_id": student_id}).first()
+
     def list_classes(self, professor_id: int):
         return self.db.execute(text("""
             SELECT
@@ -121,6 +134,7 @@ class ProfessorRepository:
               AND m.ativa = TRUE
               AND (
                     m.idClasseDeAula = :class_id
+                    OR EXISTS (SELECT 1 FROM tblMensagemAluno ma JOIN tblAluno al ON al.idUser = ma.idUser WHERE ma.idMensagem = m.idMensagem AND al.idClasseDeAula = :class_id)
                     OR EXISTS (
                         SELECT 1 FROM tblMensagemClasse mc
                         WHERE mc.idMensagem = m.idMensagem
@@ -200,7 +214,7 @@ class ProfessorRepository:
 
     def get_activity_delivery(self, class_id: int, message_id: int, delivery_id: int):
         return self.db.execute(text("""
-            SELECT e.idEntrega, e.idMensagem AS atividadeId, e.entregue, e.atrasada,
+            SELECT e.idEntrega, e.idAluno AS alunoId, e.idMensagem AS atividadeId, e.entregue, e.atrasada, e.nota, e.notaDivulgada, e.anotacaoPrivada, e.comentarioProfessor,
                    e.observacaoAluno AS mensagem, e.dataEnvio AS dataEntrega,
                    u.nomeUser AS alunoNome, c.nomeClasse AS turma, mat.nomeMateria AS materia,
                    m.tituloMensagem AS atividadeTitulo, m.arquivoObrigatorio

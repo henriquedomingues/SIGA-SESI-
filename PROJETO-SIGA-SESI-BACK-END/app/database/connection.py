@@ -17,6 +17,7 @@ def initialize_database(path: Path) -> None:
     with lock_path.open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if path.exists():
+            migrate_database(path)
             return
         fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".siga-init-")
         os.close(fd)
@@ -26,9 +27,50 @@ def initialize_database(path: Path) -> None:
                 if db.execute("PRAGMA foreign_key_check").fetchone():
                     raise RuntimeError("Banco inicial contém referências inválidas")
             os.replace(temporary, path)
+            migrate_database(path)
         finally:
             if os.path.exists(temporary):
                 os.unlink(temporary)
+
+
+def migrate_database(path: Path) -> None:
+    """Atualiza bancos existentes sem substituir usuários, arquivos ou mensagens."""
+    with sqlite3.connect(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        columns = {row[1] for row in db.execute("PRAGMA table_info(tblUser)")}
+        if not columns:
+            raise RuntimeError("Banco SQLite inválido: tabela tblUser ausente")
+        if "sexo" in columns:
+            db.execute("ALTER TABLE tblUser DROP COLUMN sexo")
+        for name, column_type in (("endereco", "TEXT"), ("fotoPerfil", "BLOB"), ("fotoTipo", "TEXT")):
+            if name not in columns:
+                db.execute(f'ALTER TABLE tblUser ADD COLUMN "{name}" {column_type}')
+        delivery_columns = {row[1] for row in db.execute("PRAGMA table_info(tblEntregaAtividade)")}
+        for name, definition in (("notaDivulgada", "INTEGER NOT NULL DEFAULT 0"), ("anotacaoPrivada", "TEXT")):
+            if name not in delivery_columns:
+                db.execute(f'ALTER TABLE tblEntregaAtividade ADD COLUMN "{name}" {definition}')
+        schema = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND lower(name)='tbluser'").fetchone()[0]
+        if "'COORDENADOR'" not in schema:
+            # Recreate only tblUser with the same columns and constraints. SQLite preserves
+            # references to tblUser because the replacement receives the original name.
+            updated = schema.replace('CREATE TABLE "tbluser"', 'CREATE TABLE "tbluser_new"').replace("'ALUNO','PROFESSOR','ADMIN'", "'ALUNO','PROFESSOR','ADMIN','COORDENADOR'")
+            if updated == schema or 'tbluser_new' not in updated:
+                raise RuntimeError('Esquema de usuários incompatível com a migração de coordenação')
+            db.execute(updated)
+            db.execute('INSERT INTO tbluser_new SELECT * FROM tbluser')
+            db.execute('DROP TABLE tbluser')
+            db.execute('ALTER TABLE tbluser_new RENAME TO tbluser')
+        db.execute("""CREATE TABLE IF NOT EXISTS tblMensagemCoordenacao (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, idProfessor INTEGER NOT NULL REFERENCES tblUser(idUser),
+            idAluno INTEGER NOT NULL REFERENCES tblAluno(idUser), idEntrega INTEGER REFERENCES tblEntregaAtividade(idEntrega),
+            idEscola INTEGER NOT NULL REFERENCES tblEscola(idEscola), assunto TEXT NOT NULL, mensagem TEXT NOT NULL,
+            dataEnvio DATETIME NOT NULL DEFAULT (datetime('now','localtime')), lida INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS tblSigaMigracao (nome TEXT PRIMARY KEY)""")
+        if not db.execute("SELECT 1 FROM tblSigaMigracao WHERE nome = 'coordenacao_teste_v1'").fetchone():
+            if db.execute('SELECT 1 FROM tblEscola WHERE idEscola=1').fetchone() and not db.execute("SELECT 1 FROM tblUser WHERE emailUser='coordenacao.teste@siga.local' OR cpfUser='00000000999'").fetchone():
+                db.execute("INSERT INTO tblUser (nomeUser,cpfUser,emailUser,password,tipoUser) VALUES (?,?,?,?,?)", ('Coordenação Teste','00000000999','coordenacao.teste@siga.local','$argon2id$v=19$m=65536,t=3,p=4$L6epaWtHtck5giSBPNEz2g$ArVZSId6Opd1rpG3RB4x0Fzu7lROdXEw5oZ60+vJ7is','COORDENADOR'))
+                db.execute("INSERT INTO tblMatricula (idUser,idEscola,ativo) VALUES (last_insert_rowid(),1,1)")
+            db.execute("INSERT INTO tblSigaMigracao (nome) VALUES ('coordenacao_teste_v1')")
 
 
 sqlite3.register_converter("DATETIME", lambda value: __import__("datetime").datetime.fromisoformat(value.decode()))

@@ -165,8 +165,8 @@ class NotificacaoRepository:
             SELECT m.idMensagem, m.tituloMensagem, m.descricaoMensagem,
                    m.dataMensagem, m.categoria, m.prioridade, m.dataLimite,
                    m.permitirAtraso, ma.lida, ma.dataLeitura, e.idEntrega,
-                   e.entregue, e.atrasada, e.bloqueada, e.dataEnvio, e.nota,
-                   e.comentarioProfessor, e.corrigida,
+                   e.entregue, e.atrasada, e.bloqueada, e.dataEnvio, CASE WHEN e.notaDivulgada = 1 THEN e.nota END AS nota,
+                   CASE WHEN e.notaDivulgada = 1 THEN e.comentarioProfessor END AS comentarioProfessor, CASE WHEN e.notaDivulgada = 1 THEN e.corrigida ELSE 0 END AS corrigida,
                    COALESCE(mat.nomeMateria,'Geral') AS nomeMateria
             FROM tblMensagem m
             JOIN tblMensagemAluno ma ON ma.idMensagem = m.idMensagem

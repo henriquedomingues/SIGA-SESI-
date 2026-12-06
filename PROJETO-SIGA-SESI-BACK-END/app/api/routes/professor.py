@@ -15,6 +15,17 @@ def rota_professor(user=Depends(role_required("PROFESSOR"))):
     return {"msg": "Bem-vindo professor"}
 
 
+@router.get("/professor/alunos/{student_id}/foto")
+def obter_foto_aluno(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(role_required("PROFESSOR")),
+):
+    photo = ProfessorService(db).get_student_photo(int(current_user["sub"]), student_id)
+    return Response(content=photo.fotoPerfil, media_type=photo.fotoTipo,
+                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+
 @router.get("/professor/salas")
 def listar_salas_do_professor(
     db: Session = Depends(get_db),

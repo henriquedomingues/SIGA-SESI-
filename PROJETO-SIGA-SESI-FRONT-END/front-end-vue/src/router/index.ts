@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { jwtDecode } from 'jwt-decode'
 
-type UserRole = 'ALUNO' | 'PROFESSOR'
+type UserRole = 'ALUNO' | 'PROFESSOR' | 'COORDENADOR'
 
 type TokenPayload = {
   exp?: number
@@ -12,16 +12,20 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('../views/LoginView.vue')
   },
+  { path: '/coordenacao/login', component: () => import('../views/LoginView.vue') },
+  { path: '/coordenacao', component: () => import('../views/viewsCoordenacao/CoordenacaoView.vue'), meta: { requiresAuth: true, role: 'COORDENADOR' } },
   {
     path: '/aluno',
     component: () => import('../views/viewsAlunos/NotificacoesView.vue'),
     meta: { requiresAuth: true, role: 'ALUNO' }
   },
+  { path: '/aluno/rendimento', component: () => import('../views/viewsAlunos/RendimentoView.vue'), meta: { requiresAuth: true, role: 'ALUNO' } },
   {
     path: '/professor',
     component: () => import('../views/ProfessorView.vue'),
     meta: { requiresAuth: true, role: 'PROFESSOR' }
   },
+  { path: '/visao-geral', component: () => import('../views/viewsProfessores/VisaoGeral.vue'), meta: { requiresAuth: true, role: 'PROFESSOR' } },
   {
     path: '/centraldecomando',
     component: () => import('../views/viewsProfessores/CentralDeComando.vue'),

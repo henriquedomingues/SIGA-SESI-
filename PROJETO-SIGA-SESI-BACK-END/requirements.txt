@@ -52,3 +52,4 @@ uvicorn==0.42.0
 watchfiles==1.1.1
 websockets==16.0
 cryptography
+reportlab>=4.2,<5

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProfessorDesign from './design.vue'
 import api from '@/services/api'
+import StudentAvatar from '@/components/StudentAvatar.vue'
 
 type Entrega = {
   alunoId: number
@@ -151,7 +152,7 @@ onMounted(carregarAtividade)
             <thead><tr><th>Nome do aluno</th><th>Situação</th><th>Enviou?</th><th>Mensagem enviada</th><th>Arquivo enviado</th><th>Arquivo obrigatório?</th><th>Data de entrega</th><th>Ação</th></tr></thead>
             <tbody>
               <tr v-for="entrega in entregasFiltradas" :key="entrega.alunoId">
-                <td class="student-name">{{ entrega.alunoNome }}</td>
+                <td class="student-name"><div class="student-name-content"><StudentAvatar :student-id="entrega.alunoId" :name="entrega.alunoNome" /> <span>{{ entrega.alunoNome }}</span></div></td>
                 <td><v-chip size="x-small" :color="statusColor(entrega)" variant="tonal">{{ statusLabel(entrega) }}</v-chip></td>
                 <td>{{ entrega.entregue ? 'Sim' : 'Não' }}</td>
                 <td class="message-cell">{{ entrega.mensagem || '—' }}</td>
@@ -170,6 +171,7 @@ onMounted(carregarAtividade)
 </template>
 
 <style scoped>
+.student-name-content { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
 .activity-panel, .table-panel { max-width: 1440px; margin: 0 auto 18px; padding: 20px; background: #fff; border: 1px solid #e4dfda; box-shadow: 0 18px 50px rgba(42,31,28,.04); }
 .activity-panel, .activity-info, .delivery-summary, .panel-heading, .filters { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .activity-info { flex: 1; align-items: stretch; justify-content: flex-start; flex-wrap: wrap; }.activity-info div { min-width: 150px; display: grid; gap: 5px; }.activity-info span, .section-kicker { color: #c7192d; font-size: 10px; font-weight: 800; letter-spacing: .12em; }.activity-info strong { color: #403a36; font-size: 14px; }.delivery-summary { flex-shrink: 0; }.summary-item { min-width: 112px; padding: 12px 15px; display: grid; gap: 3px; border-left: 3px solid; background: #f7f5f2; }.summary-item span { color: #67615c; font-size: 12px; }.summary-item strong { font: 500 28px/1 Georgia, 'Times New Roman', serif; }.summary-item.success { border-color: #4d856b; }.summary-item.success strong { color: #347457; }.summary-item.error { border-color: #c7192d; }.summary-item.error strong { color: #c7192d; }

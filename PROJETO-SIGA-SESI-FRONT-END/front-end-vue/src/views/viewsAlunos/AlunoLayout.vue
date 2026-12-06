@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import SigaLogo from '@/components/SigaLogo.vue'
+import StudentProfileDialog from '@/components/StudentProfileDialog.vue'
+import api from '@/services/api'
 import { useAppTheme } from '@/composables/useAppTheme'
 import { useAuthenticatedUser } from '@/composables/useAuthenticatedUser'
 
@@ -11,17 +14,11 @@ type NavItem = {
   to: string
 }
 
-type ProfileMenuItem = {
-  title: string
-  icon: string
-  action: () => void
-}
-
 const props = withDefaults(defineProps<{
   title?: string
   eyebrow?: string
   description?: string
-  active?: 'home' | 'notifications'
+  active?: 'home' | 'notifications' | 'report'
 }>(), {
   title: 'Portal do Aluno',
   eyebrow: 'AREA DO ALUNO',
@@ -31,18 +28,16 @@ const props = withDefaults(defineProps<{
 
 const router = useRouter()
 const drawer = ref(true)
-const rail = ref(false)
 const mobileDrawer = ref(false)
+const profileOpen = ref(false)
+const photoUrl = ref('')
 const { theme, isDark, toggleTheme } = useAppTheme()
 const { currentUser, userInitials, fetchUser } = useAuthenticatedUser()
 
 const navItems: NavItem[] = [
   { title: 'Inicio', value: 'home', icon: 'mdi-view-dashboard-outline', to: '/aluno' },
-  { title: 'Notificacoes', value: 'notifications', icon: 'mdi-bell-outline', to: '/aluno/notificacoes' },
-]
-
-const profileMenuItems: ProfileMenuItem[] = [
-  { title: 'Sair da conta', icon: 'mdi-logout', action: logout },
+  { title: 'Notificações', value: 'notifications', icon: 'mdi-bell-outline', to: '/aluno' },
+  { title: 'Meu rendimento', value: 'report', icon: 'mdi-chart-box-outline', to: '/aluno/rendimento' },
 ]
 
 function navigate(item: NavItem) {
@@ -56,20 +51,25 @@ function logout() {
   router.replace('/')
 }
 
-onMounted(fetchUser)
+onMounted(async () => {
+  await fetchUser()
+  try {
+    const response = await api.get('/api/perfil/foto', { responseType: 'blob' })
+    photoUrl.value = URL.createObjectURL(response.data)
+  } catch { /* Iniciais são exibidas quando não há foto. */ }
+})
 </script>
 
 <template>
   <v-app :theme="theme" :class="['student-shell', { 'theme-dark': isDark }]">
     <v-navigation-drawer
       v-model="drawer"
-      :rail="rail"
       permanent
       :class="['sidebar-drawer', isDark ? 'sidebar-dark' : 'sidebar-light']"
     >
       <v-list-item nav class="py-4 px-3">
         <template #prepend>
-          <div class="sesi-logo-badge">SIGA SESI</div>
+          <SigaLogo :light="isDark" compact />
         </template>
       </v-list-item>
 
@@ -92,41 +92,13 @@ onMounted(fetchUser)
 
       <template #append>
         <v-divider />
-        <v-menu location="top end" transition="scale-transition">
-          <template #activator="{ props: menuProps }">
-            <v-list-item
-              v-bind="menuProps"
-              :title="rail ? undefined : currentUser.name"
-              :subtitle="rail ? undefined : currentUser.turma"
-              nav
-              class="profile-trigger py-3"
-            >
-              <template #prepend>
-                <v-avatar color="error" size="34">
-                  <span class="text-caption font-weight-bold text-white">{{ userInitials }}</span>
-                </v-avatar>
-              </template>
-            </v-list-item>
-          </template>
-
-          <v-list class="profile-menu" density="compact" min-width="210">
-            <v-list-item class="profile-menu-header" :title="currentUser.name" :subtitle="currentUser.turma">
-              <template #prepend>
-                <v-avatar color="error" size="30">
-                  <span class="text-caption font-weight-bold text-white">{{ userInitials }}</span>
-                </v-avatar>
-              </template>
-            </v-list-item>
-            <v-divider />
-            <v-list-item
-              v-for="item in profileMenuItems"
-              :key="item.title"
-              :prepend-icon="item.icon"
-              :title="item.title"
-              @click="item.action"
-            />
-          </v-list>
-        </v-menu>
+        <v-list-item
+          :title="currentUser.name || 'Meu perfil'"
+          :subtitle="currentUser.turma || 'Ver meu perfil'"
+          nav class="profile-trigger py-3" @click="profileOpen = true; mobileDrawer = false"
+        >
+          <template #prepend><v-avatar color="error" size="38"><v-img v-if="photoUrl" :src="photoUrl" alt="Foto de perfil" /><span v-else class="text-caption font-weight-bold text-white">{{ userInitials }}</span></v-avatar></template>
+        </v-list-item>
       </template>
     </v-navigation-drawer>
 
@@ -153,10 +125,7 @@ onMounted(fetchUser)
     >
       <v-list-item class="py-4 px-3">
         <template #prepend>
-          <div class="sesi-logo-badge">SESI</div>
-        </template>
-        <template #title>
-          <span class="sidebar-app-title">Portal do Aluno</span>
+          <SigaLogo :light="isDark" compact />
         </template>
       </v-list-item>
       <v-divider />
@@ -176,36 +145,17 @@ onMounted(fetchUser)
       </v-list>
       <template #append>
         <v-divider />
-        <v-menu location="top end" transition="scale-transition">
-          <template #activator="{ props: menuProps }">
-            <v-list-item
-              v-bind="menuProps"
-              :title="currentUser.name"
-              :subtitle="currentUser.turma"
-              nav
-              class="profile-trigger py-3"
-            >
-              <template #prepend>
-                <v-avatar color="error" size="34">
-                  <span class="text-caption font-weight-bold text-white">{{ userInitials }}</span>
-                </v-avatar>
-              </template>
-            </v-list-item>
-          </template>
-
-          <v-list class="profile-menu" density="compact" min-width="210">
-            <v-list-item
-              v-for="item in profileMenuItems"
-              :key="item.title"
-              :prepend-icon="item.icon"
-              :title="item.title"
-              @click="item.action"
-            />
-          </v-list>
-        </v-menu>
+        <v-list-item
+          :title="currentUser.name || 'Meu perfil'"
+          :subtitle="currentUser.turma || 'Ver meu perfil'"
+          nav class="profile-trigger py-3" @click="profileOpen = true; mobileDrawer = false"
+        >
+          <template #prepend><v-avatar color="error" size="38"><v-img v-if="photoUrl" :src="photoUrl" alt="Foto de perfil" /><span v-else class="text-caption font-weight-bold text-white">{{ userInitials }}</span></v-avatar></template>
+        </v-list-item>
       </template>
     </v-navigation-drawer>
 
+    <StudentProfileDialog v-model="profileOpen" :is-dark="isDark" @photo-change="photoUrl = $event" @logout="logout" />
     <v-main>
       <v-container fluid class="student-page pa-4 pa-md-6">
         <section class="hero compact-hero">

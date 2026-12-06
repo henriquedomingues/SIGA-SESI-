@@ -13,3 +13,5 @@ O dump é um retrato dos dados na data em que foi gerado, não uma cópia do con
 ## Execução
 
 Configure `SECRET_KEY` em `PROJETO-SIGA-SESI-BACK-END/.env`, instale as dependências de `requirements.txt` e execute `uvicorn main:app --reload` nessa pasta. A interface pode ser iniciada com `npm ci` e `npm run dev` em `PROJETO-SIGA-SESI-FRONT-END/front-end-vue`. Alternativamente, use `docker compose up --build` na raiz; o diretório do backend é montado no contêiner, preservando o banco no projeto. A API atende na porta 8000 e a interface na 5173.
+
+O banco existente é atualizado na inicialização para suportar telefone, endereço e foto do perfil; a coluna `sexo` é removida do SQLite. O arquivo histórico `database/init.txt` permanece como arquivo de origem, sem alterações. Fotos de perfil aceitam PNG, JPEG ou WebP de até 2 MB.

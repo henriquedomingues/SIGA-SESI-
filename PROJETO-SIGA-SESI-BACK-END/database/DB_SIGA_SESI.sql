@@ -185,8 +185,10 @@ CREATE TABLE "tbluser" (
   "cpfUser" TEXT  NOT NULL,
   "emailUser" TEXT  NOT NULL,
   "password" TEXT  NOT NULL,
-  "tipoUser" TEXT  NOT NULL CHECK ("tipoUser" IN ('ALUNO','PROFESSOR','ADMIN')),
-  "sexo" TEXT  DEFAULT NULL CHECK ("sexo" IN ('M','F','OUTRO')),
+  "tipoUser" TEXT  NOT NULL CHECK ("tipoUser" IN ('ALUNO','PROFESSOR','ADMIN','COORDENADOR')),
+  "endereco" TEXT DEFAULT NULL,
+  "fotoPerfil" BLOB DEFAULT NULL,
+  "fotoTipo" TEXT DEFAULT NULL,
   UNIQUE ("cpfUser"),
   UNIQUE ("emailUser")
 );
@@ -205,6 +207,15 @@ INSERT INTO `tblmensagemaluno` VALUES (1,1,1,'2026-06-08 14:40:49',0),(5,1,1,'20
 INSERT INTO `tblmensagemclasse` VALUES (6,1),(7,1);
 INSERT INTO `tblprofessor` VALUES (2);
 INSERT INTO `tblprofessorclassemateria` VALUES (2,1,1);
-INSERT INTO `tbluser` VALUES (1,'Henrique','49198168800','henrique@gmail.com','$argon2id$v=19$m=65536,t=3,p=4$y7mX8n7PGWPMOQdAyDmndA$MJL1aW/sePANf57DD2Nh3KZ7D8vB07AwoO3Mcp+gSDg','ALUNO','M'),(2,'Henrique Professor','49198168833','sadasdasd@gmail.com','$argon2id$v=19$m=65536,t=3,p=4$SGnt/Z+TMgZAiFFKqbW2tg$ktjvb24E+cu4dR1BFiJ2vzII3Kw70qc5NQC8HORgFJs','PROFESSOR','M'),(10,'Administrador','000.000.000-00','admin@gmail.com','$argon2id$v=19$m=65536,t=3,p=4$PAfA2Ps/RwgBIORcq5Xy3g$IOh8T1ViHIzZd1L/HnDozY662inYEGB0BLVmMmtTy8o','ADMIN','M');
+INSERT INTO `tbluser` (idUser, nomeUser, cpfUser, emailUser, password, tipoUser) VALUES (1,'Henrique','49198168800','henrique@gmail.com','$argon2id$v=19$m=65536,t=3,p=4$y7mX8n7PGWPMOQdAyDmndA$MJL1aW/sePANf57DD2Nh3KZ7D8vB07AwoO3Mcp+gSDg','ALUNO'),(2,'Henrique Professor','49198168833','sadasdasd@gmail.com','$argon2id$v=19$m=65536,t=3,p=4$SGnt/Z+TMgZAiFFKqbW2tg$ktjvb24E+cu4dR1BFiJ2vzII3Kw70qc5NQC8HORgFJs','PROFESSOR'),(10,'Administrador','000.000.000-00','admin@gmail.com','$argon2id$v=19$m=65536,t=3,p=4$PAfA2Ps/RwgBIORcq5Xy3g$IOh8T1ViHIzZd1L/HnDozY662inYEGB0BLVmMmtTy8o','ADMIN');
+ALTER TABLE tblEntregaAtividade ADD COLUMN notaDivulgada INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE tblEntregaAtividade ADD COLUMN anotacaoPrivada TEXT;
+CREATE TABLE IF NOT EXISTS tblMensagemCoordenacao (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, idProfessor INTEGER NOT NULL REFERENCES tblUser(idUser),
+ idAluno INTEGER NOT NULL REFERENCES tblAluno(idUser), idEntrega INTEGER REFERENCES tblEntregaAtividade(idEntrega),
+ idEscola INTEGER NOT NULL REFERENCES tblEscola(idEscola), assunto TEXT NOT NULL, mensagem TEXT NOT NULL,
+ dataEnvio DATETIME NOT NULL DEFAULT (datetime('now','localtime')), lida INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tblSigaMigracao (nome TEXT PRIMARY KEY);
 COMMIT;
 PRAGMA foreign_keys = ON;
