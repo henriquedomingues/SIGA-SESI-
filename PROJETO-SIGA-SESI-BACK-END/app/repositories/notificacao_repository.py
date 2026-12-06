@@ -131,7 +131,7 @@ class NotificacaoRepository:
         self.db.execute(text("""
             INSERT INTO tblMensagemAluno (idMensagem, idUser, destinatarioDireto)
             VALUES (:idMensagem, :idUser, :destinatarioDireto)
-            ON DUPLICATE KEY UPDATE destinatarioDireto = VALUES(destinatarioDireto)
+            ON CONFLICT (idMensagem, idUser) DO UPDATE SET destinatarioDireto = excluded.destinatarioDireto
         """), {
             "idMensagem": message_id,
             "idUser": student_id,
@@ -177,7 +177,7 @@ class NotificacaoRepository:
               AND m.ativa = TRUE
               AND (
                     m.publicada = TRUE
-                    OR (m.agendada = TRUE AND m.dataAgendamento <= NOW())
+                    OR (m.agendada = TRUE AND m.dataAgendamento <= datetime('now', 'localtime'))
               )
         """
         params = {"id_user": user_id}
@@ -262,14 +262,14 @@ class NotificacaoRepository:
     def confirm_read(self, message_id: int, user_id: int) -> None:
         self.db.execute(text("""
             UPDATE tblMensagemAluno
-            SET lida = TRUE, dataLeitura = NOW()
+            SET lida = TRUE, dataLeitura = datetime('now', 'localtime')
             WHERE idMensagem = :idMensagem AND idUser = :idUser
         """), {"idMensagem": message_id, "idUser": user_id})
 
     def mark_all_read(self, user_id: int) -> None:
         self.db.execute(text("""
             UPDATE tblMensagemAluno
-            SET lida = TRUE, dataLeitura = NOW()
+            SET lida = TRUE, dataLeitura = datetime('now', 'localtime')
             WHERE idUser = :idUser
         """), {"idUser": user_id})
 
@@ -320,7 +320,7 @@ class NotificacaoRepository:
                 entregue = TRUE,
                 atrasada = :atrasada,
                 observacaoAluno = :obs,
-                dataEnvio = NOW()
+                dataEnvio = datetime('now', 'localtime')
             WHERE idEntrega = :idEntrega
         """), {"atrasada": late, "obs": observation, "idEntrega": delivery_id})
 

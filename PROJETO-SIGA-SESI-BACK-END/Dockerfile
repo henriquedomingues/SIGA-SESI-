@@ -2,13 +2,6 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Dependências de sistema pro mysqlclient/pymysql compilar se precisar
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    default-libmysqlclient-dev \
-    build-essential \
-    pkg-config \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

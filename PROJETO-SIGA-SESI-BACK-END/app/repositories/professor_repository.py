@@ -12,11 +12,7 @@ class ProfessorRepository:
                 c.idClasseDeAula AS id,
                 c.nomeClasse AS nome,
                 c.anoLetivo AS anoLetivo,
-                GROUP_CONCAT(
-                    DISTINCT m.nomeMateria
-                    ORDER BY m.nomeMateria
-                    SEPARATOR ', '
-                ) AS materia,
+                REPLACE(GROUP_CONCAT(DISTINCT m.nomeMateria), ',', ', ') AS materia,
                 COUNT(DISTINCT a.idUser) AS totalAlunos
             FROM tblProfessorClasseMateria pcm
             JOIN tblClasseDeAula c
@@ -34,11 +30,7 @@ class ProfessorRepository:
                 c.idClasseDeAula AS id,
                 c.nomeClasse AS nome,
                 c.anoLetivo AS anoLetivo,
-                GROUP_CONCAT(
-                    DISTINCT m.nomeMateria
-                    ORDER BY m.nomeMateria
-                    SEPARATOR ', '
-                ) AS materia,
+                REPLACE(GROUP_CONCAT(DISTINCT m.nomeMateria), ',', ', ') AS materia,
                 COUNT(DISTINCT a.idUser) AS totalAlunos
             FROM tblProfessorClasseMateria pcm
             JOIN tblClasseDeAula c
@@ -194,7 +186,7 @@ class ProfessorRepository:
                    e.idEntrega AS idEntrega, COALESCE(e.entregue, FALSE) AS entregue,
                    COALESCE(e.atrasada, FALSE) AS atrasada, e.observacaoAluno AS mensagem,
                    e.dataEnvio AS dataEntrega,
-                   GROUP_CONCAT(DISTINCT af.nomeArquivo ORDER BY af.nomeArquivo SEPARATOR ', ') AS arquivos
+                   GROUP_CONCAT(DISTINCT af.nomeArquivo) AS arquivos
             FROM tblAluno a
             JOIN tblUser u ON u.idUser = a.idUser
             LEFT JOIN tblEntregaAtividade e
@@ -251,7 +243,7 @@ class ProfessorRepository:
               AND m.ativa = TRUE
               AND (
                     m.publicada = TRUE
-                    OR (m.agendada = TRUE AND m.dataAgendamento <= NOW())
+                    OR (m.agendada = TRUE AND m.dataAgendamento <= datetime('now', 'localtime'))
               )
               AND (
                     m.idClasseDeAula = :class_id

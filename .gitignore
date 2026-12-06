@@ -1,0 +1,10 @@
+# Arquivos locais e dados de execução
+.env
+**/.env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+dist/
+PROJETO-SIGA-SESI-BACK-END/database/data/
