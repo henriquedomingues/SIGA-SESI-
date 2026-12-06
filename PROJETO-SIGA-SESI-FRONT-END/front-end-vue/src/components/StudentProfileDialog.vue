@@ -14,6 +14,7 @@ const loading = ref(false)
 const message = ref('')
 const error = ref('')
 const input = ref<HTMLInputElement | null>(null)
+const senhaAtual = ref(''), novaSenha = ref(''), confirmarSenha = ref('')
 
 async function loadPhoto() {
   try {
@@ -48,6 +49,14 @@ async function save() {
     message.value = 'Informações atualizadas com sucesso.'
   } catch { error.value = 'Não foi possível salvar as informações. Tente novamente.' }
   finally { busy.value = false }
+}
+async function savePassword() {
+ error.value=''; message.value=''
+ if (novaSenha.value.length < 8 || novaSenha.value !== confirmarSenha.value) { error.value='A nova senha precisa ter pelo menos 8 caracteres e coincidir com a confirmação.'; return }
+ busy.value=true
+ try { await api.put('/api/perfil/senha',{atual:senhaAtual.value,nova:novaSenha.value}); senhaAtual.value='';novaSenha.value='';confirmarSenha.value='';message.value='Senha atualizada com sucesso.' }
+ catch (e:any) { error.value=e.response?.data?.detail || 'Não foi possível atualizar a senha.' }
+ finally { busy.value=false }
 }
 async function changePhoto(event: Event) {
   const element = event.target as HTMLInputElement
@@ -84,7 +93,7 @@ async function changePhoto(event: Event) {
         <template v-else-if="profile">
           <div class="profile-person">
             <v-avatar size="76" color="error"><v-img v-if="photoUrl" :src="photoUrl" alt="Sua foto de perfil" /><v-icon v-else icon="mdi-account-outline" size="40" /></v-avatar>
-            <div class="profile-person-info"><strong>{{ profile.nome }}</strong><span>{{ profile.turma || (profile.perfil === 'PROFESSOR' ? 'Professor' : 'Aluno') }} · {{ profile.escola || 'Escola não informada' }}</span><button type="button" class="photo-button" :disabled="busy" @click="input?.click()"><v-icon icon="mdi-camera-outline" size="16" /> Alterar foto</button><input ref="input" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="changePhoto"></div>
+            <div class="profile-person-info"><strong>{{ profile.nome }}</strong><span>{{ profile.turma || (profile.perfil === 'PROFESSOR' ? 'Professor' : profile.perfil === 'COORDENADOR' ? 'Coordenação' : 'Aluno') }} · {{ profile.escola || 'Escola não informada' }}</span><button type="button" class="photo-button" :disabled="busy" @click="input?.click()"><v-icon icon="mdi-camera-outline" size="16" /> Alterar foto</button><input ref="input" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="changePhoto"></div>
           </div>
           <p class="profile-section">DADOS CADASTRAIS <span>· Somente leitura</span></p>
           <div class="profile-grid profile-readonly">
@@ -99,6 +108,8 @@ async function changePhoto(event: Event) {
           </div>
           <p class="profile-section">CONTATO <span>· Você pode editar</span></p>
           <div class="profile-grid"><v-text-field v-model="telefone" label="Telefone" placeholder="(00) 00000-0000" maxlength="20" variant="outlined" hide-details /><v-text-field v-model="endereco" label="Endereço" placeholder="Rua, número, bairro e cidade" maxlength="255" variant="outlined" hide-details /></div>
+          <p class="profile-section">SEGURANÇA <span>· Alterar senha</span></p>
+          <div class="profile-grid"><v-text-field v-model="senhaAtual" label="Senha atual" type="password" autocomplete="current-password" variant="outlined" hide-details /><v-text-field v-model="novaSenha" label="Nova senha" type="password" autocomplete="new-password" variant="outlined" hide-details /><v-text-field v-model="confirmarSenha" label="Confirmar nova senha" type="password" autocomplete="new-password" variant="outlined" hide-details /><v-btn variant="tonal" :loading="busy" @click="savePassword">Atualizar senha</v-btn></div>
         </template>
         <v-alert v-if="error" type="error" variant="tonal" class="mt-4" density="compact">{{ error }}<template v-if="!profile" #append><v-btn variant="text" @click="loadProfile">Tentar novamente</v-btn></template></v-alert>
         <v-alert v-if="message" type="success" variant="tonal" class="mt-4" density="compact">{{ message }}</v-alert>

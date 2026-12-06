@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import SigaLogo from '@/components/SigaLogo.vue'
 import StudentProfileDialog from '@/components/StudentProfileDialog.vue'
 import api from '@/services/api'
+import ReadContextMenu from '@/components/ReadContextMenu.vue'
+import { useCounts } from '@/composables/useCounts'
 import { useAppTheme } from '@/composables/useAppTheme'
 import { useAuthenticatedUser } from '@/composables/useAuthenticatedUser'
 
@@ -24,7 +26,7 @@ const props = withDefaults(defineProps<{
   title?: string
   eyebrow?: string
   description?: string
-  active?: 'notifications' | 'central' | 'overview'
+  active?: 'notifications' | 'central' | 'overview' | 'messages'
   navigationTrail?: NavigationTrailItem[]
 }>(), {
   title: 'Portal do Professor',
@@ -33,6 +35,7 @@ const props = withDefaults(defineProps<{
   active: 'central',
 })
 
+const { counts, menu, openContext, markRead } = useCounts()
 const router = useRouter()
 const drawer = ref(true)
 const mobileDrawer = ref(false)
@@ -45,6 +48,7 @@ const navItems: NavItem[] = [
   { title: 'Notificações', value: 'notifications', icon: 'mdi-bell-outline', to: '/professor' },
   { title: 'Central de Controle', value: 'central', icon: 'mdi-view-dashboard-outline', to: '/centraldecomando' },
   { title: 'Visão Geral', value: 'overview', icon: 'mdi-chart-box-outline', to: '/visao-geral' },
+  { title: 'Mensagens', value: 'messages', icon: 'mdi-email-outline', to: '/professor/mensagens' },
 ]
 
 const showNavigationTrail = computed(() =>
@@ -102,8 +106,9 @@ onMounted(async () => {
           active-color="error"
           rounded="lg"
           class="mb-1"
+          @contextmenu.prevent="item.value === 'messages' && openContext($event, 'mensagens')"
           @click="navigate(item)"
-        />
+        ><template v-if="item.value === 'messages' && counts.mensagens" #append><v-badge inline color="error" :content="counts.mensagens" /></template></v-list-item>
         <v-list-item
           v-for="(item, index) in props.navigationTrail"
           v-if="showNavigationTrail"
@@ -181,8 +186,9 @@ onMounted(async () => {
           active-color="error"
           rounded="lg"
           class="mb-1"
+          @contextmenu.prevent="item.value === 'messages' && openContext($event, 'mensagens')"
           @click="navigate(item)"
-        />
+        ><template v-if="item.value === 'messages' && counts.mensagens" #append><v-badge inline color="error" :content="counts.mensagens" /></template></v-list-item>
         <v-list-item
           v-for="(item, index) in props.navigationTrail"
           v-if="showNavigationTrail"
@@ -207,6 +213,7 @@ onMounted(async () => {
     </v-navigation-drawer>
 
     <StudentProfileDialog v-model="profileOpen" :is-dark="isDark" @photo-change="photoUrl = $event" @logout="logout" />
+    <ReadContextMenu :open="menu.open" :x="menu.x" :y="menu.y" @close="menu.open=false" @mark="markRead"/>
     <v-main>
       <v-container fluid class="professor-page pa-4 pa-md-6">
         <section class="hero compact-hero">

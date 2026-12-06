@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import SigaLogo from '@/components/SigaLogo.vue'
 import StudentProfileDialog from '@/components/StudentProfileDialog.vue'
 import api from '@/services/api'
+import ReadContextMenu from '@/components/ReadContextMenu.vue'
+import { useCounts } from '@/composables/useCounts'
 import { useAppTheme } from '@/composables/useAppTheme'
 import { useAuthenticatedUser } from '@/composables/useAuthenticatedUser'
 
@@ -26,6 +28,7 @@ const props = withDefaults(defineProps<{
   active: 'notifications',
 })
 
+const { counts, menu, openContext, markRead } = useCounts()
 const router = useRouter()
 const drawer = ref(true)
 const mobileDrawer = ref(false)
@@ -86,8 +89,9 @@ onMounted(async () => {
           active-color="error"
           rounded="lg"
           class="mb-1"
+          @contextmenu.prevent="openContext($event, item.value === 'report' ? 'pendentes' : 'notificacoes')"
           @click="navigate(item)"
-        />
+        ><template v-if="(item.value === 'notifications' && counts.notificacoes) || (item.value === 'report' && counts.pendentes)" #append><v-badge inline color="error" :content="item.value === 'report' ? counts.pendentes : counts.notificacoes" /></template></v-list-item>
       </v-list>
 
       <template #append>
@@ -140,8 +144,9 @@ onMounted(async () => {
           active-color="error"
           rounded="lg"
           class="mb-1"
+          @contextmenu.prevent="openContext($event, item.value === 'report' ? 'pendentes' : 'notificacoes')"
           @click="navigate(item)"
-        />
+        ><template v-if="(item.value === 'notifications' && counts.notificacoes) || (item.value === 'report' && counts.pendentes)" #append><v-badge inline color="error" :content="item.value === 'report' ? counts.pendentes : counts.notificacoes" /></template></v-list-item>
       </v-list>
       <template #append>
         <v-divider />
@@ -156,6 +161,7 @@ onMounted(async () => {
     </v-navigation-drawer>
 
     <StudentProfileDialog v-model="profileOpen" :is-dark="isDark" @photo-change="photoUrl = $event" @logout="logout" />
+    <ReadContextMenu :open="menu.open" :x="menu.x" :y="menu.y" @close="menu.open=false" @mark="markRead"/>
     <v-main>
       <v-container fluid class="student-page pa-4 pa-md-6">
         <section class="hero compact-hero">

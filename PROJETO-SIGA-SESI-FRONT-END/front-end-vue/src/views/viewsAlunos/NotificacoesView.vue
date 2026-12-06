@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import api from '@/services/api'
 import { useAuthenticatedUser } from '@/composables/useAuthenticatedUser'
 import AlunoLayout from './AlunoLayout.vue'
@@ -346,7 +346,8 @@ async function removerEntrega(notification: StudentNotification) {
   }
 }
 
-onMounted(fetchNotifications)
+onMounted(() => { fetchNotifications(); window.addEventListener('siga-read-all', fetchNotifications) })
+onUnmounted(() => window.removeEventListener('siga-read-all', fetchNotifications))
 </script>
 
 <template>

@@ -25,6 +25,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/ProfessorView.vue'),
     meta: { requiresAuth: true, role: 'PROFESSOR' }
   },
+  { path: '/professor/mensagens', component: () => import('../views/viewsProfessores/MensagensView.vue'), meta: { requiresAuth: true, role: 'PROFESSOR' } },
   { path: '/visao-geral', component: () => import('../views/viewsProfessores/VisaoGeral.vue'), meta: { requiresAuth: true, role: 'PROFESSOR' } },
   {
     path: '/centraldecomando',

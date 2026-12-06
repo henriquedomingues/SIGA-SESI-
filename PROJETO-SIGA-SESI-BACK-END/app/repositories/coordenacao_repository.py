@@ -12,9 +12,9 @@ class CoordenacaoRepository:
     def rows(self, school, class_id):
         return self.db.execute(text('''
           SELECT m.idMensagem AS atividadeId,m.tituloMensagem AS atividade,m.descricaoMensagem AS descricao,
-                 m.dataMensagem AS data,m.dataLimite AS prazo,COALESCE(mat.nomeMateria,'Geral') AS materia,
+                 m.dataMensagem AS data,m.dataLimite AS prazo,m.prioridade,m.solicitarConfirmacaoLeitura,m.agendada,m.dataAgendamento,m.publicada,m.permitirAtraso,m.arquivoObrigatorio,m.ativa,COALESCE(mat.nomeMateria,'Geral') AS materia,
                  a.idUser AS alunoId,u.nomeUser AS aluno,e.idEntrega,e.entregue,e.atrasada,e.dataEnvio,e.observacaoAluno,
-                 e.nota,e.notaDivulgada,e.comentarioProfessor,NULL AS anotacaoPrivada,prof.nomeUser AS professor
+                 e.nota,e.notaDivulgada,e.comentarioProfessor,e.anotacaoPrivada,e.bloqueada,e.corrigida,prof.nomeUser AS professor
           FROM tblEntregaAtividade e JOIN tblMensagem m ON m.idMensagem=e.idMensagem
           JOIN tblAluno a ON a.idUser=e.idAluno JOIN tblClasseDeAula c ON c.idClasseDeAula=a.idClasseDeAula
           JOIN tblUser u ON u.idUser=a.idUser LEFT JOIN tblUser prof ON prof.idUser=m.idProfessor

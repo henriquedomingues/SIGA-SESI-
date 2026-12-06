@@ -46,3 +46,18 @@
 .theme-dark.professor-shell .section-heading > span { background: #4a2930 !important; color: #ff9eac; }
 .theme-dark.professor-shell .v-table { background: #242125 !important; color: #f1ebed !important; }
 .theme-dark.professor-shell .v-table th, .theme-dark.professor-shell .v-table td { border-color: #40383c !important; }
+/* Tema escuro aplicado aos painéis de todos os perfis, inclusive componentes com estilos locais. */
+html[data-theme='dark'] .professor-shell :is(.messages-card,.overview-panel,.rooms-panel,.notifications-section,.filter-panel,.activity-panel,.notification-panel,.table-panel,.content-panel,.details-panel,.state-card,.loading-card,.panel,.preview-card,.recent-card),
+html[data-theme='dark'] .student-shell :is(.report-panel,.subject,.empty-state),
+html[data-theme='dark'] .student-shell .metrics > div,
+html[data-theme='dark'] .professor-shell .stats > div,
+html[data-theme='dark'] .coord-shell :is(.card,.subject,.stats > div) { background:#242125 !important; border-color:#443c40 !important; color:#f1ebed; }
+html[data-theme='dark'] .student-shell .notification-card,
+html[data-theme='dark'] .professor-shell :is(.notification-card,.room-card) {background:#29252a !important;border-color:#493d43 !important;color:#f1ebed}
+html[data-theme='dark'] :is(.student-shell,.professor-shell,.coord-shell) :is(.v-table,.v-card,.v-field,.v-list) { color:#f1ebed; }
+html[data-theme='dark'] :is(.student-shell,.professor-shell,.coord-shell) .v-table {background:#242125 !important;color:#f1ebed !important}
+html[data-theme='dark'] .messenger {--chat-panel:#242227;--chat-bg:#1c1b20;--chat-text:#f4eff1;--chat-muted:#b7abb0;--chat-border:#41383e;--chat-soft:#492930;--chat-accent:#ff9aab}
+html[data-theme='dark'] .messenger--coord {--chat-soft:#293d56;--chat-accent:#a7c7f6;--chat-border:#3d495b}
+html[data-theme='dark'] .coord-shell .track, html[data-theme='dark'] .student-shell .track {background:#414047}
+html[data-theme='dark'] .read-menu { background:#29262b !important; color:#f5eff1 !important; border-color:#4b4247 !important; }
+html[data-theme='dark'] .read-menu button:hover { background:#49343a !important; }

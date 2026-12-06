@@ -216,6 +216,8 @@ CREATE TABLE IF NOT EXISTS tblMensagemCoordenacao (
  idEscola INTEGER NOT NULL REFERENCES tblEscola(idEscola), assunto TEXT NOT NULL, mensagem TEXT NOT NULL,
  dataEnvio DATETIME NOT NULL DEFAULT (datetime('now','localtime')), lida INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS tblConversaResposta (id INTEGER PRIMARY KEY AUTOINCREMENT, conversaId INTEGER NOT NULL REFERENCES tblMensagemCoordenacao(id) ON DELETE CASCADE, autorId INTEGER NOT NULL REFERENCES tblUser(idUser), texto TEXT NOT NULL DEFAULT '', dataEnvio DATETIME NOT NULL DEFAULT (datetime('now','localtime')), lidaProfessor INTEGER NOT NULL DEFAULT 0, lidaCoordenacao INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS tblConversaAnexo (id INTEGER PRIMARY KEY AUTOINCREMENT, respostaId INTEGER NOT NULL REFERENCES tblConversaResposta(id) ON DELETE CASCADE, nome TEXT NOT NULL, tipo TEXT, arquivo BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS tblSigaMigracao (nome TEXT PRIMARY KEY);
 COMMIT;
 PRAGMA foreign_keys = ON;

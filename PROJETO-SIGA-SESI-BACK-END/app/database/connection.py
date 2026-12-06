@@ -65,6 +65,14 @@ def migrate_database(path: Path) -> None:
             idAluno INTEGER NOT NULL REFERENCES tblAluno(idUser), idEntrega INTEGER REFERENCES tblEntregaAtividade(idEntrega),
             idEscola INTEGER NOT NULL REFERENCES tblEscola(idEscola), assunto TEXT NOT NULL, mensagem TEXT NOT NULL,
             dataEnvio DATETIME NOT NULL DEFAULT (datetime('now','localtime')), lida INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS tblConversaResposta (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, conversaId INTEGER NOT NULL REFERENCES tblMensagemCoordenacao(id) ON DELETE CASCADE,
+            autorId INTEGER NOT NULL REFERENCES tblUser(idUser), texto TEXT NOT NULL DEFAULT '',
+            dataEnvio DATETIME NOT NULL DEFAULT (datetime('now','localtime')),
+            lidaProfessor INTEGER NOT NULL DEFAULT 0, lidaCoordenacao INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS tblConversaAnexo (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, respostaId INTEGER NOT NULL REFERENCES tblConversaResposta(id) ON DELETE CASCADE,
+            nome TEXT NOT NULL, tipo TEXT, arquivo BLOB NOT NULL)""")
         db.execute("""CREATE TABLE IF NOT EXISTS tblSigaMigracao (nome TEXT PRIMARY KEY)""")
         if not db.execute("SELECT 1 FROM tblSigaMigracao WHERE nome = 'coordenacao_teste_v1'").fetchone():
             if db.execute('SELECT 1 FROM tblEscola WHERE idEscola=1').fetchone() and not db.execute("SELECT 1 FROM tblUser WHERE emailUser='coordenacao.teste@siga.local' OR cpfUser='00000000999'").fetchone():
